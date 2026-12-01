@@ -52,7 +52,10 @@ public class ACIPluginBuildAction implements Action, Serializable, StaplerProxy 
     public static final String URL_NAME = "aciResult";
 
     private Run<?, ?> build;
+
+    @SuppressFBWarnings(value = "UWF_UNWRITTEN_FIELD", justification = "deserialized from build.xml by XStream")
     private String result;
+
     private Report report;
     private ArrayList<ArrayList<String>> fileError;
 
