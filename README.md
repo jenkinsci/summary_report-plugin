@@ -1,15 +1,34 @@
 # Jenkins Summary Display Plugin
 
 [![Jenkins Plugin](https://img.shields.io/jenkins/plugin/v/summary_report.svg)](https://plugins.jenkins.io/summary_report-plugin)
-<!--[![GitHub release](https://img.shields.io/github/release/jenkinsci/summary_report-plugin-plugin.svg?label=release)](https://github.com/jenkinsci/summary_report-plugin-plugin/releases/latest) -->
 [![Jenkins Plugin Installs](https://img.shields.io/jenkins/plugin/i/summary_report.svg?color=blue)](https://plugins.jenkins.io/summary_report-plugin)
 [![Build Status](https://ci.jenkins.io/buildStatus/icon?job=Plugins%2Fsummary_report-plugin%2Fmaster)](https://ci.jenkins.io/job/Plugins/job/summary_report-plugin-plugin/job/master/)
 [![GitHub license](https://img.shields.io/github/license/jenkinsci/summary_report-plugin.svg)](https://github.com/jenkinsci/summary_report-plugin-plugin/blob/master/LICENSE)
 [![Maintenance](https://img.shields.io/maintenance/yes/2024.svg)](https://github.com/jenkinsci/summary_report-plugin-plugin)
 
+<a href="https://jenkins.io">
+    <img width="400" src="https://www.jenkins.io/images/jenkins-logo-title-dark.svg" alt="Jenkins logo"> 
+</a>
+
+## What it is
+
 This plugin allows an easy and fully customized build report display on both the project page en build page.
 
-----
+## Table of contents
+
+- [Support](#support)
+- [Features](#features)
+- [Usage](#usage)
+- [Examples](#examples)
+- [Syntax Description](#syntax-description)
+  - [Section](#section)
+  - [Field](#field)
+  - [Table](#table)
+  - [Tabs](#tabs)
+  - [Accordion](#accordion)
+  - [A Full Section Example](#a-full-section-example)
+- [License](#license)
+
 ## Support
 
 “Open source” does not mean “includes free support”
@@ -21,7 +40,6 @@ That`s the reason, why supporting the contributors is so important.
 
 Thx very much for supporting us.
 
-----
 ## Features
 
 + Allow a rich summary report visible from both project and build page
@@ -30,7 +48,6 @@ Thx very much for supporting us.
 + Reports displayed are ordered according to the XML file names
 + Element displayed are based on 
 
-----
 ## Usage
 
 -   In order to activate the plugin you must:
@@ -39,7 +56,6 @@ Thx very much for supporting us.
 
 ![](docs/images/configure.jpg)
 
-----
 ## Examples
 
 -   Result at project level:
@@ -50,8 +66,6 @@ Thx very much for supporting us.
 
 ![](docs/images/result_build.jpg)  
   
-
-----
 ## Syntax Description
 
 The Summary\_report Hudson plugin can parse XML report with this
@@ -251,7 +265,6 @@ Content allowed for nn accordion:
     </accordion>
 </section
 
-----
 ## License
 
 All source code is licensed under the [MIT license](LICENSE)
