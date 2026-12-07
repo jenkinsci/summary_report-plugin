@@ -33,7 +33,7 @@ THE SOFTWARE.
             <j:set var="report" value="${from.report}"/>
             <j:set var="fileErrors" value="${from.fileError}"/>
             <j:set var="fileErrorHrefIndex" value="${3}"/>
-            <j:set var="projectname" value="${from.projectName}"/>
+            <j:set var="projectname" value="${from.jobFullName}"/>
             <!-- links are relative to the build page, the project page is one level up -->
             <j:set var="buildn" value="${lastBuild.number}/"/>
             <j:if test="${report != null}">

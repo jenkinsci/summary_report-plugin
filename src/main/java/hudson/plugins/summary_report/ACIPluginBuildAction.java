@@ -24,7 +24,9 @@
 package hudson.plugins.summary_report;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import hudson.model.AbstractProject;
 import hudson.model.Action;
+import hudson.model.Job;
 import hudson.model.Run;
 import hudson.plugins.summary_report.report.Report;
 import hudson.plugins.summary_report.report.Section;
@@ -33,9 +35,11 @@ import java.io.IOException;
 import java.io.Serializable;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import javax.xml.parsers.ParserConfigurationException;
+import jenkins.tasks.SimpleBuildStep;
 import org.kohsuke.stapler.StaplerProxy;
 import org.xml.sax.SAXException;
 
@@ -43,7 +47,7 @@ import org.xml.sax.SAXException;
  * Class describing action performed on build page.
  */
 @SuppressFBWarnings(value = "SE_BAD_FIELD", justification = "need to be fixed")
-public class ACIPluginBuildAction implements Action, Serializable, StaplerProxy {
+public class ACIPluginBuildAction implements Action, Serializable, StaplerProxy, SimpleBuildStep.LastBuildAction {
 
     /**
      * Id of the class.
@@ -107,22 +111,22 @@ public class ACIPluginBuildAction implements Action, Serializable, StaplerProxy 
      * show a report twice.
      *
      * @param files the report files, relative to the artifacts directory
-     * @return the number of files that were newly added
+     * @return the files that were skipped because a file with the same name was already published
      */
-    public final synchronized int addFiles(final List<String> files) {
+    public final synchronized List<String> addFiles(final List<String> files) {
         if (publishedFiles == null) {
             publishedFiles = new ArrayList<String>();
         }
         List<String> sorted = new ArrayList<String>(files);
         Collections.sort(sorted);
-        int added = 0;
+        List<String> skipped = new ArrayList<String>();
         for (String currentReport : sorted) {
             String key = currentReport.replace(File.separatorChar, '/');
             if (publishedFiles.contains(key)) {
+                skipped.add(key);
                 continue;
             }
             publishedFiles.add(key);
-            added++;
 
             String path = build.getArtifactsDir().getAbsolutePath() + File.separatorChar + currentReport;
             ParserXml parseur = new ParserXml(path);
@@ -142,7 +146,28 @@ public class ACIPluginBuildAction implements Action, Serializable, StaplerProxy 
                 fileError.add(list);
             }
         }
-        return added;
+        return skipped;
+    }
+
+    /**
+     * Pipeline jobs get the project action through Jenkins core's last-successful-build mechanism.
+     * Freestyle jobs get it from {@link ACIPluginPublisher#getProjectAction}, so nothing is
+     * returned for them here to avoid showing the summary twice.
+     */
+    @Override
+    public Collection<? extends Action> getProjectActions() {
+        Job<?, ?> job = build.getParent();
+        if (job instanceof AbstractProject) {
+            return Collections.emptyList();
+        }
+        return Collections.singleton(new ACIPluginProjectAction(job));
+    }
+
+    /**
+     * Full name of the job, used to keep remembered UI state apart between jobs.
+     */
+    public String getJobFullName() {
+        return build.getParent().getFullName();
     }
 
     /**

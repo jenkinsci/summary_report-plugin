@@ -61,7 +61,8 @@ class SanitizerTest {
                 "../lastBuild/console",
                 "/job/x/",
                 "page.html?time=12:30",
-                "#anchor"
+                "#anchor",
+                "mailto:team@example.com"
             })
     void safeLinksAreKept(String href) {
         assertEquals(href, Sanitizer.href(href));

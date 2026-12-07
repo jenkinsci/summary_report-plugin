@@ -229,6 +229,79 @@ class ACIPluginPublisherTest {
     }
 
     @Test
+    void projectPageLooksBackALimitedNumberOfBuilds() throws Exception {
+        FreeStyleBuild first =
+                buildWithReport("limit", "<section name=\"Old\"><field name=\"f\" value=\"v\"/></section>", true);
+        FreeStyleProject project = first.getParent();
+        project.getPublishersList().clear();
+        for (int i = 1; i < ACIPluginProjectAction.MAX_BUILDS_TO_INSPECT; i++) {
+            j.buildAndAssertSuccess(project);
+        }
+        // the build with a summary is exactly the last one inspected
+        assertEquals(first, ACIPluginProjectAction.findLastFinishedBuild(project));
+        j.buildAndAssertSuccess(project);
+        // one more build pushes it out of the window
+        assertEquals(null, ACIPluginProjectAction.findLastFinishedBuild(project));
+    }
+
+    @Test
+    void selectedTabAndOpenAccordionAreRemembered() throws Exception {
+        FreeStyleBuild build = buildWithReport(
+                "state",
+                "<section name=\"s\"><tabs>"
+                        + "<tab name=\"First\"><field name=\"a\" value=\"1\"/></tab>"
+                        + "<tab name=\"Second\"><field name=\"b\" value=\"2\"/></tab>"
+                        + "</tabs><accordion name=\"Acc\"><field name=\"c\" value=\"3\"/></accordion></section>",
+                true);
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            HtmlPage page = wc.getPage(build);
+            List<DomElement> tabs = page.getByXPath("//button[contains(@class,'summary_report_tab')]");
+            assertEquals(2, tabs.size());
+            assertTrue(tabs.get(0).getAttribute("class").contains("summary_report_tab--active"));
+            tabs.get(1).click();
+            // HtmlUnit does not implement <summary> clicks; do what a browser does on toggle
+            page.executeJavaScript("var d = document.querySelector('details.summary_report_accordion');"
+                    + " d.open = true; d.dispatchEvent(new Event('toggle'));");
+            wc.waitForBackgroundJavaScript(1000);
+
+            HtmlPage reloaded = wc.getPage(build);
+            List<DomElement> tabsAfter = reloaded.getByXPath("//button[contains(@class,'summary_report_tab')]");
+            assertTrue(tabsAfter.get(1).getAttribute("class").contains("summary_report_tab--active"));
+            List<DomElement> panels = reloaded.getByXPath("//div[contains(@class,'summary_report_tab_panel')]");
+            assertTrue(panels.get(0).hasAttribute("hidden"));
+            assertFalse(panels.get(1).hasAttribute("hidden"));
+            DomElement details = reloaded.getFirstByXPath("//details[contains(@class,'summary_report_accordion')]");
+            assertTrue(details.hasAttribute("open"), details.asXml());
+        }
+    }
+
+    @Test
+    void rememberedStateIsKeyedByFullJobName() throws Exception {
+        org.jvnet.hudson.test.MockFolder folder = j.createFolder("team");
+        FreeStyleProject project = folder.createProject(FreeStyleProject.class, "demo");
+        project.getBuildersList().add(new TestBuilder() {
+            @Override
+            public boolean perform(AbstractBuild<?, ?> build, Launcher launcher, BuildListener listener)
+                    throws InterruptedException, java.io.IOException {
+                build.getWorkspace()
+                        .child("r.xml")
+                        .write(
+                                "<section name=\"s\"><accordion name=\"a\"><field name=\"f\" value=\"v\"/>"
+                                        + "</accordion></section>",
+                                StandardCharsets.UTF_8.name());
+                return true;
+            }
+        });
+        project.getPublishersList().add(new ArtifactArchiver("*.xml", "", true));
+        project.getPublishersList().add(new ACIPluginPublisher("*.xml", true));
+        FreeStyleBuild build = j.buildAndAssertSuccess(project);
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            DomElement details = wc.getPage(build).getFirstByXPath("//details[@data-summary-report-key]");
+            assertEquals("accordion:team/demo:r.xml:0", details.getAttribute("data-summary-report-key"));
+        }
+    }
+
+    @Test
     void reportCanBeHiddenFromProjectPage() throws Exception {
         FreeStyleBuild build = buildWithReport(
                 "hidden", "<section name=\"OnlyOnBuildPage\"><field name=\"f\" value=\"v\"/></section>", false);

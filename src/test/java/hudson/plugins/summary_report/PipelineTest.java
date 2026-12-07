@@ -107,6 +107,16 @@ class PipelineTest {
     }
 
     @Test
+    void republishingTheSameFileNameIsLogged() throws Exception {
+        WorkflowRun b = run(
+                "samename",
+                "node {\n" + report("r.xml", "First content") + "summaryReport 'r.xml'\n"
+                        + report("r.xml", "Second content") + "summaryReport 'r.xml'\n}");
+        assertEquals(List.of("First content"), sectionNames(b));
+        j.assertLogContains("Skipping 'r.xml': a report with this name was already published in this build", b);
+    }
+
+    @Test
     void parallelStagesArePublished() throws Exception {
         WorkflowRun b = run(
                 "parallel",

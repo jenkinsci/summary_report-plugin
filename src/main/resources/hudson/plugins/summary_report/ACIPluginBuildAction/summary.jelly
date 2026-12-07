@@ -32,7 +32,7 @@ THE SOFTWARE.
                 <j:set var="report" value="${it.report}"/>
                 <j:set var="fileErrors" value="${it.fileError}"/>
                 <j:set var="fileErrorHrefIndex" value="${4}"/>
-                <j:set var="projectname" value="${it.projectName}"/>
+                <j:set var="projectname" value="${it.jobFullName}"/>
                 <!-- links are relative to the build page -->
                 <j:set var="buildn" value="${null}"/>
                 <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentReport.jelly"/>

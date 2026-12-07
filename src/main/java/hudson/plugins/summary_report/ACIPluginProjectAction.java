@@ -24,17 +24,12 @@
 package hudson.plugins.summary_report;
 
 import edu.umd.cs.findbugs.annotations.CheckForNull;
-import edu.umd.cs.findbugs.annotations.NonNull;
-import hudson.Extension;
 import hudson.model.AbstractProject;
 import hudson.model.Action;
 import hudson.model.Job;
 import hudson.model.Run;
 import hudson.plugins.summary_report.report.Report;
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import jenkins.model.TransientActionFactory;
 
 /**
  * Action to perform at project page: shows the summary of the last completed build that has one.
@@ -154,6 +149,15 @@ public class ACIPluginProjectAction implements Action {
     }
 
     /**
+     * Full name of the job, used to keep remembered UI state apart between jobs.
+     *
+     * @return the full name, including folders
+     */
+    public String getJobFullName() {
+        return project.getFullName();
+    }
+
+    /**
      * This method return the name of the project.
      *
      * @return name
@@ -186,28 +190,5 @@ public class ACIPluginProjectAction implements Action {
         }
         Boolean shown = action.getShownOnProjectPage();
         return shown == null || shown;
-    }
-
-    /**
-     * Adds the project action to jobs that are not {@link AbstractProject} (for example Pipeline
-     * jobs). Freestyle jobs get it from {@link ACIPluginPublisher#getProjectAction(AbstractProject)}.
-     */
-    @Extension
-    @SuppressWarnings("rawtypes")
-    public static final class JobActionFactory extends TransientActionFactory<Job> {
-
-        @Override
-        public Class<Job> type() {
-            return Job.class;
-        }
-
-        @NonNull
-        @Override
-        public Collection<? extends Action> createFor(@NonNull Job target) {
-            if (target instanceof AbstractProject || findLastFinishedBuild(target) == null) {
-                return Collections.emptyList();
-            }
-            return Collections.singleton(new ACIPluginProjectAction((Job<?, ?>) target));
-        }
     }
 }

@@ -125,7 +125,7 @@ public final class Sanitizer {
     /**
      * Sanitize a link target.
      *
-     * <p>Only {@code http} and {@code https} absolute URLs and relative URLs are accepted.
+     * <p>Only {@code http}, {@code https} and {@code mailto} absolute URLs and relative URLs are accepted.
      * Anything else ({@code javascript:}, {@code data:}, {@code vbscript:}, ...) is rejected.
      *
      * @param value raw value from the report
@@ -160,7 +160,7 @@ public final class Sanitizer {
         java.util.regex.Matcher m = SCHEME.matcher(n);
         if (m.find()) {
             String scheme = m.group(1).toLowerCase(Locale.ROOT);
-            return scheme.equals("http") || scheme.equals("https") ? v : null;
+            return scheme.equals("http") || scheme.equals("https") || scheme.equals("mailto") ? v : null;
         }
         // A ':' before the first '/', '?' or '#' that did not form a valid scheme (e.g. ":x")
         // is ambiguous; refuse it rather than guess what the browser will do.

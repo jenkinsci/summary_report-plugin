@@ -52,9 +52,6 @@ import org.xml.sax.SAXException;
 @SuppressWarnings("unchecked")
 public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
 
-    /** Serializes publish calls from parallel Pipeline branches. */
-    private static final Object LOCK = new Object();
-
     /* The list name of the files to parse */
     private String name;
 
@@ -177,18 +174,22 @@ public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
         }
 
         try {
-            // One summary per build: later calls (e.g. other Pipeline stages) append to it
-            synchronized (LOCK) {
-                ACIPluginBuildAction buildAction = build.getAction(ACIPluginBuildAction.class);
+            // One summary per build: later calls (e.g. other Pipeline stages) append to it.
+            // Only the lookup/creation is locked, on this build, so unrelated builds never wait.
+            ACIPluginBuildAction buildAction;
+            synchronized (build) {
+                buildAction = build.getAction(ACIPluginBuildAction.class);
                 if (buildAction == null) {
-                    buildAction = new ACIPluginBuildAction(build, filesToParse);
-                    buildAction.setShownOnProjectPage(shownOnProjectPage);
+                    buildAction = new ACIPluginBuildAction(build, new ArrayList<String>());
                     build.addAction(buildAction);
-                } else {
-                    buildAction.addFiles(filesToParse);
-                    buildAction.setShownOnProjectPage(shownOnProjectPage);
                 }
             }
+            for (String skipped : buildAction.addFiles(filesToParse)) {
+                listener.getLogger()
+                        .println("[Summary Display] Skipping '" + skipped
+                                + "': a report with this name was already published in this build");
+            }
+            buildAction.setShownOnProjectPage(shownOnProjectPage);
         } catch (ParserConfigurationException ex) {
             listener.getLogger().println(ex.toString());
             throw new AbortException(ex.getMessage());

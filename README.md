@@ -104,10 +104,15 @@ For example: `summaryReport name: 'reports/*.xml', shownOnProjectPage: false`.
 
 **Several stages:** `summaryReport` can be called in several stages, including parallel ones. A build always has
 **one** summary: each call adds the files that have not been published yet, and a file is never shown twice, even
-if patterns overlap. Sections appear in the order they were published, and in file-name order within one call.
+if patterns overlap. Files are identified by their path in the archived artifacts: if a later stage archives a
+file with the **same path** again, the new content is not published and the build log says
+`Skipping '<file>': a report with this name was already published in this build`. Give each stage's reports
+distinct names. Sections appear in the order they were published, and in file-name order within one call.
 Publishing once in `post { always { … } }` is the simplest way to get a summary even when a stage fails.
 
-The job page shows the summary of the latest completed build that has one (among the last 25 completed builds).
+The job page shows the summary when the **last successful** build has one (the standard Jenkins behaviour for
+Pipeline jobs). Freestyle job pages show the latest completed build with a summary, looking back at most 25
+completed builds.
 
 ### Errors
 
@@ -249,7 +254,7 @@ Reports are produced by builds, so the plugin only accepts safe values. A value 
 | `width`                                                   | a number, optionally followed by `px`, `%`, `em`, `rem`, `ex`, `ch`, `vw`, `vh` or `pt` |
 | `fontattribute`                                           | `normal`, `bold`, `bolder`, `lighter`, `100` … `900`                           |
 | `align`                                                   | `left`, `center`, `right`, `justify`                                         |
-| `href`                                                    | `http://` and `https://` URLs, or relative links                             |
+| `href`                                                    | `http://`, `https://` and `mailto:` URLs, or relative links                  |
 
 ### Complete example
 
@@ -261,7 +266,7 @@ screenshots on this page.
 Report files come from builds and are treated as untrusted input:
 
 - Text is always HTML-escaped, so a report cannot inject markup or scripts.
-- Links accept only `http://`, `https://` and relative URLs. Other schemes such as `javascript:` or `data:` are dropped.
+- Links accept only `http://`, `https://`, `mailto:` and relative URLs. Other schemes such as `javascript:`, `data:` or `ftp:` are dropped.
 - Style attributes accept only the [allowed values](#allowed-attribute-values).
 - Files with a `DOCTYPE` declaration are rejected. This protects against XXE and entity expansion attacks.
 - The plugin uses no inline JavaScript and bundles no third-party JavaScript libraries.
