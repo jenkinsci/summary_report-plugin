@@ -24,15 +24,22 @@
 package hudson.plugins.summary_report;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import hudson.model.AbstractProject;
 import hudson.model.Action;
+import hudson.model.Job;
 import hudson.model.Run;
 import hudson.plugins.summary_report.report.Report;
+import hudson.plugins.summary_report.report.Section;
 import java.io.File;
 import java.io.IOException;
 import java.io.Serializable;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
 import javax.xml.parsers.ParserConfigurationException;
+import jenkins.tasks.SimpleBuildStep;
 import org.kohsuke.stapler.StaplerProxy;
 import org.xml.sax.SAXException;
 
@@ -40,7 +47,7 @@ import org.xml.sax.SAXException;
  * Class describing action performed on build page.
  */
 @SuppressFBWarnings(value = "SE_BAD_FIELD", justification = "need to be fixed")
-public class ACIPluginBuildAction implements Action, Serializable, StaplerProxy {
+public class ACIPluginBuildAction implements Action, Serializable, StaplerProxy, SimpleBuildStep.LastBuildAction {
 
     /**
      * Id of the class.
@@ -60,12 +67,24 @@ public class ACIPluginBuildAction implements Action, Serializable, StaplerProxy 
     private ArrayList<ArrayList<String>> fileError;
 
     /**
+     * Report files (relative to the artifacts directory) already parsed into this action.
+     * {@code null} for actions stored by older plugin versions.
+     */
+    private ArrayList<String> publishedFiles;
+
+    /**
+     * Whether the summary is shown on the project page. {@code null} for actions stored by older
+     * plugin versions, in which case the job's publisher configuration decides.
+     */
+    private Boolean shownOnProjectPage;
+
+    /**
      * Constructor.
      *
      * @param build
      *            The current build
      * @param files
-     *            The current files
+     *            The report files, relative to the artifacts directory
      * @throws InterruptedException
      *             Interruption
      * @throws ParserConfigurationException
@@ -82,40 +101,91 @@ public class ACIPluginBuildAction implements Action, Serializable, StaplerProxy 
         this.build = build;
         this.report = new Report();
         this.fileError = new ArrayList<ArrayList<String>>();
+        this.publishedFiles = new ArrayList<String>();
+        addFiles(files);
+    }
 
-        for (int i = 0; i < files.size(); i++) {
-
-            String currentReport = files.get(i);
+    /**
+     * Parse report files and append them to this summary. Files that were already published
+     * for this build are skipped, so several publish calls (e.g. one per Pipeline stage) never
+     * show a report twice.
+     *
+     * @param files the report files, relative to the artifacts directory
+     * @return the files that were skipped because a file with the same name was already published
+     */
+    public final synchronized List<String> addFiles(final List<String> files) {
+        if (publishedFiles == null) {
+            publishedFiles = new ArrayList<String>();
+        }
+        List<String> sorted = new ArrayList<String>(files);
+        Collections.sort(sorted);
+        List<String> skipped = new ArrayList<String>();
+        for (String currentReport : sorted) {
+            String key = currentReport.replace(File.separatorChar, '/');
+            if (publishedFiles.contains(key)) {
+                skipped.add(key);
+                continue;
+            }
+            publishedFiles.add(key);
 
             String path = build.getArtifactsDir().getAbsolutePath() + File.separatorChar + currentReport;
-
             ParserXml parseur = new ParserXml(path);
-
             String resParse = parseur.parse();
             if (resParse.equals("")) {
-                this.report.addSection(parseur.result());
+                Section section = parseur.result();
+                section.setFileName(key);
+                this.report.addSection(section);
             } else {
                 ArrayList<String> list = new ArrayList<String>();
                 list.add("#FF0000"); // titleColor
                 list.add("Parsing File Error"); // fieldName
                 list.add("#000000"); // detailColor
-
-                String str = build.getArtifactsDir().getName();
-                str = str.replace("archive", build.getNumber() + "/artifact");
-
-                list.add(str + File.separatorChar + currentReport);
-                // href project page
-
-                str = build.getArtifactsDir().getName();
-                str = str.replace("archive", "artifact");
-
-                list.add(str + File.separatorChar + currentReport);
-                // href build page
-
+                list.add(build.getNumber() + "/artifact/" + key); // href project page
+                list.add("artifact/" + key); // href build page
                 list.add("Cause : " + resParse); // fieldValue
                 fileError.add(list);
             }
         }
+        return skipped;
+    }
+
+    /**
+     * Pipeline jobs get the project action through Jenkins core's last-successful-build mechanism.
+     * Freestyle jobs get it from {@link ACIPluginPublisher#getProjectAction}, so nothing is
+     * returned for them here to avoid showing the summary twice.
+     */
+    @Override
+    public Collection<? extends Action> getProjectActions() {
+        Job<?, ?> job = build.getParent();
+        if (job instanceof AbstractProject) {
+            return Collections.emptyList();
+        }
+        return Collections.singleton(new ACIPluginProjectAction(job));
+    }
+
+    /**
+     * Full name of the job, used to keep remembered UI state apart between jobs.
+     */
+    public String getJobFullName() {
+        return build.getParent().getFullName();
+    }
+
+    /**
+     * Whether the summary should be shown on the project page.
+     *
+     * @return the stored setting, or {@code null} if this action was stored by an older version
+     */
+    public Boolean getShownOnProjectPage() {
+        return shownOnProjectPage;
+    }
+
+    /**
+     * Set whether the summary should be shown on the project page.
+     *
+     * @param shownOnProjectPage the setting; the last publish call of a build wins
+     */
+    public void setShownOnProjectPage(final boolean shownOnProjectPage) {
+        this.shownOnProjectPage = shownOnProjectPage;
     }
 
     /**

@@ -1,7 +1,7 @@
 /*
  * The MIT License
  *
- * Copyright (c) 2012, Thomas Deruyter, Raynald Briand
+ * Copyright (c) 2026, Jenkins project contributors
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -23,164 +23,293 @@
  */
 package hudson.plugins.summary_report;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import hudson.FilePath;
 import hudson.Launcher;
-import hudson.model.*;
+import hudson.model.AbstractBuild;
+import hudson.model.BuildListener;
 import hudson.model.FreeStyleBuild;
 import hudson.model.FreeStyleProject;
+import hudson.plugins.summary_report.report.Field;
+import hudson.plugins.summary_report.report.Section;
 import hudson.tasks.ArtifactArchiver;
-import hudson.tasks.Builder;
-import java.io.BufferedReader;
-import java.io.FileReader;
-import java.io.IOException;
-import org.junit.Rule;
-import org.junit.Test;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import org.htmlunit.html.DomElement;
+import org.htmlunit.html.HtmlAnchor;
+import org.htmlunit.html.HtmlPage;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.TestBuilder;
+import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
-/**
- *
- * @author Raynald Briand
- * @author Thomas Deruyter
- */
-public class ACIPluginPublisherTest {
+@WithJenkins
+class ACIPluginPublisherTest {
 
-    @Rule
-    public JenkinsRule j = new JenkinsRule();
+    private JenkinsRule j;
 
-    public ACIPluginPublisherTest() {}
+    @BeforeEach
+    void setUp(JenkinsRule rule) {
+        j = rule;
+    }
 
-    /**
-     * Build test
-     */
-    @Test
-    public void testBuild() throws Exception {
-
-        final boolean debug_info = false;
-
-        /* Project creation */
-        FreeStyleProject project = j.createFreeStyleProject("ProjectTestBuild");
-        /* Verification if ProjectTestBuild is created */
-        assertNotNull(project.getAllJobs());
-        assertEquals(1, project.getAllJobs().size());
-
-        /* Add ArtifactArchiver publisher */
-        ArtifactArchiver archiver = new ArtifactArchiver("*.xml", "", true);
-        project.getPublishersList().add(archiver);
-
-        /* Add ACIPluginPublisher publisher */
-        ACIPluginPublisher publisher = new ACIPluginPublisher("*.xml", true);
-        project.getPublishersList().add(publisher);
-
-        /* After add ACIPluginPublisher and ArtifactArchiver */
-        assertEquals(2, project.getPublishersList().size());
-
-        /* Create files to archive */
-        Builder test = new TestBuilder() {
-
+    private FreeStyleBuild buildWithReport(String name, String xml, boolean shownOnProjectPage) throws Exception {
+        FreeStyleProject project = j.createFreeStyleProject(name);
+        project.getBuildersList().add(new TestBuilder() {
             @Override
             public boolean perform(AbstractBuild<?, ?> build, Launcher launcher, BuildListener listener)
-                    throws InterruptedException, IOException {
-                FilePath workspace = build.getWorkspace();
-                workspace.deleteContents();
-                workspace
-                        .child("junit1.xml")
-                        .write(
-                                "<section name=\"Session1\">\n"
-                                        + "   <field name=\"Field1\" value=\"Field1 succeeded\"/>\n"
-                                        + "</section>",
-                                "UTF-8");
+                    throws InterruptedException, java.io.IOException {
+                build.getWorkspace().child("report.xml").write(xml, StandardCharsets.UTF_8.name());
                 return true;
             }
-        };
-        project.getBuildersList().add(test);
+        });
+        project.getPublishersList().add(new ArtifactArchiver("*.xml", "", true));
+        project.getPublishersList().add(new ACIPluginPublisher("*.xml", shownOnProjectPage));
+        return j.buildAndAssertSuccess(project);
+    }
 
-        /* Build the ProjectTestBuild */
-        FreeStyleBuild build = project.scheduleBuild2(0).get();
-        j.assertBuildStatusSuccess(build);
+    @Test
+    void reportIsParsedAndStored() throws Exception {
+        FreeStyleBuild build = buildWithReport(
+                "simple",
+                "<section name=\"Session1\"><field name=\"Field1\" value=\"Field1 succeeded\"/></section>",
+                true);
 
-        /* Verification of Artifacts */
-        assertTrue(build.getHasArtifacts());
-        assertEquals(1, build.getArtifacts().size());
+        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        assertNotNull(action);
+        assertTrue(action.getFileError().isEmpty());
+        List<Section> sections = action.getReport().getSection();
+        assertEquals(1, sections.size());
+        assertEquals("Session1", sections.get(0).getSectionName());
+        Field field = (Field) sections.get(0).getObjectList().get(0);
+        assertEquals("Field1", field.getFieldName());
+        assertEquals("Field1 succeeded", field.getFieldValue());
 
-        /* Verification of output xml generate by the plugin */
-        /* Methodology: - Browse line per line until summary_report tag */
-        /*              - Compare lines with expected lines */
-        try {
+        // the report survives a reload from disk (build.xml)
+        build.reload();
+        assertEquals(
+                "Session1",
+                build.getAction(ACIPluginBuildAction.class)
+                        .getReport()
+                        .getSection()
+                        .get(0)
+                        .getSectionName());
+    }
 
-            BufferedReader buff = new BufferedReader(new FileReader(build.getArtifactsDir() + "/../build.xml"));
-            System.out.println(build.getArtifactsDir() + "/../build.xml");
-            try {
-                String line;
-                boolean xmlGenerated = false;
-                while ((line = buff.readLine()) != null) {
-                    System.out.println(line);
-                    if (line.contains("<hudson.plugins.summary__report.ACIPluginBuildAction>")) {
-                        line = buff.readLine();
-                        if (debug_info) System.out.println(line);
-                        assertTrue(line.contains("<build class=\"build\" reference=\"../../..\"/>"));
-                        line = buff.readLine();
-                        if (debug_info) System.out.println(line);
-                        assertTrue(line.contains("<report>"));
-                        line = buff.readLine();
-                        if (debug_info) System.out.println(line);
-                        assertTrue(line.contains("<reportSection>"));
-                        line = buff.readLine();
-                        if (debug_info) System.out.println(line);
-                        assertTrue(line.contains("<hudson.plugins.summary__report.report.Section>"));
-                        line = buff.readLine();
-                        if (debug_info) System.out.println(line);
-                        assertTrue(line.contains("<sectionName>Session1</sectionName>"));
-                        line = buff.readLine();
-                        if (debug_info) System.out.println(line);
-                        assertTrue(line.contains("<objectList>"));
-                        line = buff.readLine();
-                        if (debug_info) System.out.println(line);
-                        assertTrue(line.contains("<hudson.plugins.summary__report.report.Field>"));
-                        line = buff.readLine();
-                        if (debug_info) System.out.println(line);
-                        assertTrue(line.contains("<status>field</status>"));
-                        line = buff.readLine();
-                        if (debug_info) System.out.println(line);
-                        assertTrue(line.contains("<fieldName>Field1</fieldName>"));
-                        line = buff.readLine();
-                        if (debug_info) System.out.println(line);
-                        assertTrue(line.contains("<fieldValue>Field1 succeeded</fieldValue>"));
-                        line = buff.readLine();
-                        if (debug_info) System.out.println(line);
-                        assertTrue(line.contains("</hudson.plugins.summary__report.report.Field>"));
-                        line = buff.readLine();
-                        if (debug_info) System.out.println(line);
-                        assertTrue(line.contains("</objectList>"));
-                        line = buff.readLine();
-                        if (debug_info) System.out.println(line);
-                        assertTrue(line.contains("</hudson.plugins.summary__report.report.Section>"));
-                        line = buff.readLine();
-                        if (debug_info) System.out.println(line);
-                        assertTrue(line.contains("</reportSection>"));
-                        line = buff.readLine();
-                        if (debug_info) System.out.println(line);
-                        assertTrue(line.contains("</report>"));
-                        line = buff.readLine();
-                        if (debug_info) System.out.println(line);
-                        assertTrue(line.contains("<fileError/>"));
-                        line = buff.readLine();
-                        if (debug_info) System.out.println(line);
-                        assertTrue(line.contains("</hudson.plugins.summary__report.ACIPluginBuildAction>"));
-                        xmlGenerated = true;
-                    }
-                }
-                assertTrue("The summary_report plugin doesn't create xml displaying information", xmlGenerated);
-            } finally {
-                buff.close();
+    @Test
+    void invalidReportIsShownAsError() throws Exception {
+        FreeStyleBuild build = buildWithReport("broken", "<section name=\"x\">", true);
+        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        assertEquals(1, action.getFileError().size());
+        assertEquals("artifact/report.xml", action.getFileError().get(0).get(4));
+
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            String text = wc.getPage(build).asNormalizedText();
+            assertTrue(text.contains("Parsing File Error"), text);
+        }
+    }
+
+    private static final String MALICIOUS_REPORT = "<section name=\"&lt;img src=x onerror=alert(1)&gt;\""
+            + " fontcolor=\"red;background:url(https://evil.example/s)\">"
+            + "<field name=\"f\" value=\"click\" href=\"javascript:alert('field')\""
+            + " titlecolor=\"red\" detailcolor=\"blue&quot; onmouseover=&quot;alert(1)\"/>"
+            + "<field name=\"rel\" value=\"relative\" href=\"artifact/report.xml\"/>"
+            + "<table sorttable=\"yes\">"
+            + "<tr><td value=\"h1\"/><td value=\"h2\"/></tr>"
+            + "<tr><td value=\"cell\" href=\" JaVaScRiPt:alert('td')\" bgcolor=\"#ff0000\""
+            + " fontcolor=\"expression(alert(1))\" width=\"100;position:fixed\" align=\"left\"/>"
+            + "<td value=\"ok\" href=\"https://www.jenkins.io/\"/></tr>"
+            + "</table>"
+            + "<accordion name=\"acc\"><field name=\"af\" value=\"accordion link\" href=\"data:text/html,x\"/></accordion>"
+            + "<tabs><tab name=\"&lt;script&gt;alert(1)&lt;/script&gt;\">"
+            + "<field name=\"tf\" value=\"tab link\" href=\"vbscript:x\"/></tab></tabs>"
+            + "</section>";
+
+    private static void assertNoUnsafeMarkup(HtmlPage page) {
+        for (HtmlAnchor anchor : page.getAnchors()) {
+            String href = anchor.getHrefAttribute().trim().toLowerCase(java.util.Locale.ROOT);
+            assertFalse(
+                    href.startsWith("javascript:") || href.startsWith("data:") || href.startsWith("vbscript:"),
+                    "unsafe link rendered: " + href);
+        }
+        for (DomElement element : page.getDocumentElement().getElementsByTagName("*")) {
+            String style = element.getAttribute("style");
+            assertFalse(style.contains("evil.example"), style);
+            assertFalse(style.contains("expression("), style);
+            assertFalse(style.contains("position:fixed"), style);
+            assertFalse(element.hasAttribute("onmouseover"), element.asXml());
+            assertFalse(element.hasAttribute("onerror"), element.asXml());
+        }
+        String xml = page.asXml();
+        assertFalse(xml.contains("<script>alert(1)</script>"), "tab name rendered as markup");
+    }
+
+    @Test
+    void maliciousReportIsRenderedSafely() throws Exception {
+        // a single quote would break out of a JavaScript string (SECURITY-3750); '"' is not allowed in
+        // job names on Windows, because jobs are stored in directories named after them
+        FreeStyleBuild build = buildWithReport("x'ss job", MALICIOUS_REPORT, true);
+        assertTrue(build.getAction(ACIPluginBuildAction.class).getFileError().isEmpty());
+
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            // fails on any JavaScript error, so this also checks summary_report.js
+            HtmlPage buildPage = wc.getPage(build);
+            assertTrue(buildPage.asNormalizedText().contains("<img src=x onerror=alert(1)>"));
+            assertNoUnsafeMarkup(buildPage);
+            assertNotNull(buildPage.getAnchorByHref("artifact/report.xml"));
+            assertNotNull(buildPage.getAnchorByHref("https://www.jenkins.io/"));
+
+            HtmlPage projectPage = wc.getPage(build.getParent());
+            assertTrue(projectPage.asNormalizedText().contains("Result of build #1"));
+            assertNoUnsafeMarkup(projectPage);
+            // relative links on the project page point into the build
+            assertNotNull(projectPage.getAnchorByHref("1/artifact/report.xml"));
+            assertNotNull(projectPage.getAnchorByHref("https://www.jenkins.io/"));
+        }
+    }
+
+    @Test
+    void sortableTableHeadersAreClickable() throws Exception {
+        FreeStyleBuild build = buildWithReport(
+                "sortable",
+                "<section name=\"s\"><table sorttable=\"yes\">"
+                        + "<tr><td value=\"Module\"/><td value=\"Tests\"/></tr>"
+                        + "<tr><td value=\"core\"/><td value=\"412\"/></tr>"
+                        + "<tr><td value=\"api\"/><td value=\"137\"/></tr>"
+                        + "<tr><td value=\"ui\"/><td value=\"58\"/></tr>"
+                        + "</table></section>",
+                true);
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            HtmlPage page = wc.getPage(build);
+            List<HtmlAnchor> headers =
+                    page.getByXPath("//table[contains(@class,'sortable')]//thead//a[@class='sortheader']");
+            assertEquals(2, headers.size());
+            // Jenkins core wraps the header content in its own link: the caption must end up inside it
+            assertEquals("Module", headers.get(0).asNormalizedText().trim());
+            headers.get(0).click();
+            wc.waitForBackgroundJavaScript(1000);
+            List<?> firstColumn = page.getByXPath("//table[contains(@class,'sortable')]/tbody/tr/td[1]");
+            StringBuilder order = new StringBuilder();
+            for (Object cell : firstColumn) {
+                order.append(((DomElement) cell).asNormalizedText().trim()).append(',');
             }
-        } catch (IOException ioe) {
-            assertFalse("Erreur --" + ioe.toString(), true);
+            // first click sorts descending in Jenkins core
+            assertEquals("ui,core,api,", order.toString());
+        }
+    }
+
+    @Test
+    void freestyleProjectPageShowsSummaryOnceAndConfigRoundTrips() throws Exception {
+        FreeStyleBuild build = buildWithReport(
+                "roundtrip", "<section name=\"Freestyle summary\"><field name=\"f\" value=\"v\"/></section>", true);
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            String text = wc.getPage(build.getParent()).asNormalizedText();
+            assertEquals(1, text.split("Freestyle summary", -1).length - 1, text);
+        }
+        FreeStyleProject project = build.getParent();
+        ACIPluginPublisher before = project.getPublishersList().get(ACIPluginPublisher.class);
+        j.configRoundtrip(project);
+        j.assertEqualDataBoundBeans(before, project.getPublishersList().get(ACIPluginPublisher.class));
+    }
+
+    @Test
+    void publishingTwiceInOneBuildDoesNotDuplicate() throws Exception {
+        FreeStyleBuild build =
+                buildWithReport("twice", "<section name=\"Once\"><field name=\"f\" value=\"v\"/></section>", true);
+        new ACIPluginPublisher("*.xml", true).perform(build, build.getWorkspace(), null, j.createTaskListener());
+        assertEquals(1, build.getActions(ACIPluginBuildAction.class).size());
+        assertEquals(
+                1,
+                build.getAction(ACIPluginBuildAction.class)
+                        .getReport()
+                        .getSection()
+                        .size());
+    }
+
+    @Test
+    void projectPageLooksBackALimitedNumberOfBuilds() throws Exception {
+        FreeStyleBuild first =
+                buildWithReport("limit", "<section name=\"Old\"><field name=\"f\" value=\"v\"/></section>", true);
+        FreeStyleProject project = first.getParent();
+        project.getPublishersList().clear();
+        for (int i = 1; i < ACIPluginProjectAction.MAX_BUILDS_TO_INSPECT; i++) {
+            j.buildAndAssertSuccess(project);
+        }
+        // the build with a summary is exactly the last one inspected
+        assertEquals(first, ACIPluginProjectAction.findLastFinishedBuild(project));
+        j.buildAndAssertSuccess(project);
+        // one more build pushes it out of the window
+        assertEquals(null, ACIPluginProjectAction.findLastFinishedBuild(project));
+    }
+
+    @Test
+    void selectedTabAndOpenAccordionAreRemembered() throws Exception {
+        FreeStyleBuild build = buildWithReport(
+                "state",
+                "<section name=\"s\"><tabs>"
+                        + "<tab name=\"First\"><field name=\"a\" value=\"1\"/></tab>"
+                        + "<tab name=\"Second\"><field name=\"b\" value=\"2\"/></tab>"
+                        + "</tabs><accordion name=\"Acc\"><field name=\"c\" value=\"3\"/></accordion></section>",
+                true);
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            HtmlPage page = wc.getPage(build);
+            List<DomElement> tabs = page.getByXPath("//button[contains(@class,'summary_report_tab')]");
+            assertEquals(2, tabs.size());
+            assertTrue(tabs.get(0).getAttribute("class").contains("summary_report_tab--active"));
+            tabs.get(1).click();
+            // HtmlUnit does not implement <summary> clicks; do what a browser does on toggle
+            page.executeJavaScript("var d = document.querySelector('details.summary_report_accordion');"
+                    + " d.open = true; d.dispatchEvent(new Event('toggle'));");
+            wc.waitForBackgroundJavaScript(1000);
+
+            HtmlPage reloaded = wc.getPage(build);
+            List<DomElement> tabsAfter = reloaded.getByXPath("//button[contains(@class,'summary_report_tab')]");
+            assertTrue(tabsAfter.get(1).getAttribute("class").contains("summary_report_tab--active"));
+            List<DomElement> panels = reloaded.getByXPath("//div[contains(@class,'summary_report_tab_panel')]");
+            assertTrue(panels.get(0).hasAttribute("hidden"));
+            assertFalse(panels.get(1).hasAttribute("hidden"));
+            DomElement details = reloaded.getFirstByXPath("//details[contains(@class,'summary_report_accordion')]");
+            assertTrue(details.hasAttribute("open"), details.asXml());
+        }
+    }
+
+    @Test
+    void rememberedStateIsKeyedByFullJobName() throws Exception {
+        org.jvnet.hudson.test.MockFolder folder = j.createFolder("team");
+        FreeStyleProject project = folder.createProject(FreeStyleProject.class, "demo");
+        project.getBuildersList().add(new TestBuilder() {
+            @Override
+            public boolean perform(AbstractBuild<?, ?> build, Launcher launcher, BuildListener listener)
+                    throws InterruptedException, java.io.IOException {
+                build.getWorkspace()
+                        .child("r.xml")
+                        .write(
+                                "<section name=\"s\"><accordion name=\"a\"><field name=\"f\" value=\"v\"/>"
+                                        + "</accordion></section>",
+                                StandardCharsets.UTF_8.name());
+                return true;
+            }
+        });
+        project.getPublishersList().add(new ArtifactArchiver("*.xml", "", true));
+        project.getPublishersList().add(new ACIPluginPublisher("*.xml", true));
+        FreeStyleBuild build = j.buildAndAssertSuccess(project);
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            DomElement details = wc.getPage(build).getFirstByXPath("//details[@data-summary-report-key]");
+            assertEquals("accordion:team/demo:r.xml:0", details.getAttribute("data-summary-report-key"));
+        }
+    }
+
+    @Test
+    void reportCanBeHiddenFromProjectPage() throws Exception {
+        FreeStyleBuild build = buildWithReport(
+                "hidden", "<section name=\"OnlyOnBuildPage\"><field name=\"f\" value=\"v\"/></section>", false);
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            assertTrue(wc.getPage(build).asNormalizedText().contains("OnlyOnBuildPage"));
+            assertFalse(wc.getPage(build.getParent()).asNormalizedText().contains("OnlyOnBuildPage"));
         }
     }
 }

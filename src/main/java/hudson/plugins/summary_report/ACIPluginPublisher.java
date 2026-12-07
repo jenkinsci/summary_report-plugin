@@ -42,6 +42,7 @@ import jenkins.tasks.SimpleBuildStep;
 import org.apache.tools.ant.Project;
 import org.apache.tools.ant.types.FileSet;
 import org.kohsuke.stapler.DataBoundConstructor;
+import org.kohsuke.stapler.DataBoundSetter;
 import org.xml.sax.SAXException;
 
 /**
@@ -63,15 +64,34 @@ public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
     private boolean shownOnProjectPage = true;
 
     /**
-     * Set the name of the publisher.
+     * Create the publisher.
      * @param name
-     * 		The name of the published report
+     * 		Comma separated Ant patterns of the report files, relative to the archived artifacts
+     */
+    @DataBoundConstructor
+    public ACIPluginPublisher(final String name) {
+        this.name = name;
+    }
+
+    /**
+     * Create the publisher.
+     * @param name
+     * 		Comma separated Ant patterns of the report files, relative to the archived artifacts
      * @param shownOnProjectPage
      * 		Whether or not to display the report on the Project page
      */
-    @DataBoundConstructor
     public ACIPluginPublisher(final String name, final boolean shownOnProjectPage) {
         this.name = name;
+        this.shownOnProjectPage = shownOnProjectPage;
+    }
+
+    /**
+     * Set whether to display the report on the Project page (default {@code true}).
+     * @param shownOnProjectPage
+     * 		Whether or not to display the report on the Project page
+     */
+    @DataBoundSetter
+    public void setShownOnProjectPage(final boolean shownOnProjectPage) {
         this.shownOnProjectPage = shownOnProjectPage;
     }
 
@@ -149,10 +169,27 @@ public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
             }
         }
 
+        if (filesToParse.isEmpty()) {
+            listener.getLogger().println("[Summary Display] No archived artifact matches '" + name + "'");
+        }
+
         try {
+            // One summary per build: later calls (e.g. other Pipeline stages) append to it.
+            // Only the lookup/creation is locked, on this build, so unrelated builds never wait.
             ACIPluginBuildAction buildAction;
-            buildAction = new ACIPluginBuildAction(build, filesToParse);
-            build.addAction(buildAction);
+            synchronized (build) {
+                buildAction = build.getAction(ACIPluginBuildAction.class);
+                if (buildAction == null) {
+                    buildAction = new ACIPluginBuildAction(build, new ArrayList<String>());
+                    build.addAction(buildAction);
+                }
+            }
+            for (String skipped : buildAction.addFiles(filesToParse)) {
+                listener.getLogger()
+                        .println("[Summary Display] Skipping '" + skipped
+                                + "': a report with this name was already published in this build");
+            }
+            buildAction.setShownOnProjectPage(shownOnProjectPage);
         } catch (ParserConfigurationException ex) {
             listener.getLogger().println(ex.toString());
             throw new AbortException(ex.getMessage());

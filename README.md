@@ -1,270 +1,304 @@
-# Jenkins Summary Display Plugin
+# Summary Display Plugin
 
-[![Jenkins Plugin](https://img.shields.io/jenkins/plugin/v/summary_report.svg)](https://plugins.jenkins.io/summary_report-plugin)
-[![Jenkins Plugin Installs](https://img.shields.io/jenkins/plugin/i/summary_report.svg?color=blue)](https://plugins.jenkins.io/summary_report-plugin)
-[![Build Status](https://ci.jenkins.io/buildStatus/icon?job=Plugins%2Fsummary_report-plugin%2Fmaster)](https://ci.jenkins.io/job/Plugins/job/summary_report-plugin-plugin/job/master/)
-[![GitHub license](https://img.shields.io/github/license/jenkinsci/summary_report-plugin.svg)](https://github.com/jenkinsci/summary_report-plugin-plugin/blob/master/LICENSE)
-[![Maintenance](https://img.shields.io/maintenance/yes/2024.svg)](https://github.com/jenkinsci/summary_report-plugin-plugin)
+[![Jenkins Plugin](https://img.shields.io/jenkins/plugin/v/summary_report.svg)](https://plugins.jenkins.io/summary_report/)
+[![Jenkins Plugin Installs](https://img.shields.io/jenkins/plugin/i/summary_report.svg?color=blue)](https://plugins.jenkins.io/summary_report/)
+[![Build Status](https://ci.jenkins.io/buildStatus/icon?job=Plugins%2Fsummary_report-plugin%2Fmaster)](https://ci.jenkins.io/job/Plugins/job/summary_report-plugin/job/master/)
+[![GitHub release](https://img.shields.io/github/release/jenkinsci/summary_report-plugin.svg?label=changelog)](https://github.com/jenkinsci/summary_report-plugin/releases/latest)
+[![GitHub license](https://img.shields.io/github/license/jenkinsci/summary_report-plugin.svg)](LICENSE)
 
 <a href="https://jenkins.io">
     <img width="400" src="https://www.jenkins.io/images/jenkins-logo-title-dark.svg" alt="Jenkins logo"> 
 </a>
 
-## What it is
+Show a custom summary of your build on the build page and the project page.
+Your build writes one or more small XML files. The plugin turns them into fields, tables, tabs and accordions.
 
-This plugin allows an easy and fully customized build report display on both the project page en build page.
+![Summary report on the project page](docs/images/project-page.png)
 
 ## Table of contents
 
-- [Support](#support)
 - [Features](#features)
-- [Usage](#usage)
-- [Examples](#examples)
-- [Syntax Description](#syntax-description)
+- [Getting started](#getting-started)
+  - [Freestyle jobs](#freestyle-jobs)
+  - [Pipeline jobs](#pipeline-jobs)
+- [Report format](#report-format)
   - [Section](#section)
   - [Field](#field)
   - [Table](#table)
   - [Tabs](#tabs)
   - [Accordion](#accordion)
-  - [A Full Section Example](#a-full-section-example)
+  - [Allowed attribute values](#allowed-attribute-values)
+  - [Complete example](#complete-example)
+- [Security](#security)
+- [Contributing](#contributing)
+- [Maintainers](#maintainers)
 - [License](#license)
-
-## Support
-
-“Open source” does not mean “includes free support”
-
-You can support the contributor and buy him a coffee.
-[![coffee](https://www.buymeacoffee.com/assets/img/custom_images/black_img.png)](https://www.buymeacoffee.com/mpokornyetm) 
-Every second invested in an open-source project is a second you can't invest in your own family / friends / hobby.
-That`s the reason, why supporting the contributors is so important.
-
-Thx very much for supporting us.
 
 ## Features
 
-+ Allow a rich summary report visible from both project and build page
-+ Reports must be written in an XML format according to the syntax described in section Syntax Description
-+ This plugin allow the parsing of several XML files
-+ Reports displayed are ordered according to the XML file names
-+ Element displayed are based on 
+- Rich summary on the **build page**, and optionally on the **project page** (latest completed build).
+- Building blocks: **fields** (label and value, optional link), **tables** (colors, alignment, tooltips, links, optional sorting), **tabs** and **collapsible accordions**.
+- Any number of report files per build, one section per file. Works in Freestyle and Pipeline jobs, including
+  several stages publishing to the same summary.
+- Remembers the selected tab and open accordions (per report file) in the browser.
+- Works with Jenkins' Content Security Policy (no inline JavaScript).
 
-## Usage
+## Getting started
 
--   In order to activate the plugin you must:
-    -   Activate result archiving of xml reports
-    -   Activate ACI report publication of the xml summary reports
+### Freestyle jobs
 
-![](docs/images/configure.jpg)
+1. Make your build write a report file, for example `report.xml`. See [Report format](#report-format) and the
+   [complete example](docs/examples/summary-report.xml).
+2. In a **Freestyle** job, add the post-build action **Archive the artifacts** and include the report files.
+   The plugin reads reports from the archived artifacts, so this step is required.
+3. Add the post-build action **Publish XML Summary Reports**:
+   - **Files to parse**: an Ant-style pattern, relative to the archived artifacts (for example `report.xml` or
+     `reports/*.xml`). Separate several patterns with commas.
+   - **Show on Project Page**: clear it to show the summary on the build page only.
+     This is useful for long reports.
 
-## Examples
+   ![Publisher configuration](docs/images/configure.png)
 
--   Result at project level:
+4. Run the build. The summary appears on the build page:
 
-![](docs/images/result_prj.jpg)
+   ![Summary report on the build page](docs/images/build-page.png)
 
--   Same result at build page
+   If **Show on Project Page** is checked, the project page shows the summary of the latest completed build
+   (see the screenshot at the top).
 
-![](docs/images/result_build.jpg)  
-  
-## Syntax Description
+### Pipeline jobs
 
-The Summary\_report Hudson plugin can parse XML report with this
-structure:   
-Only one section can be use in each XML file.
+Archive the report files, then publish them with the `summaryReport` step:
 
-### Section
+```groovy
+pipeline {
+  agent any
+  stages {
+    stage('Build') {
+      steps {
+        sh './build.sh'                      // writes reports/build.xml
+        archiveArtifacts 'reports/build.xml'
+      }
+    }
+    stage('Test') {
+      steps {
+        sh './test.sh'                       // writes reports/test.xml
+        archiveArtifacts 'reports/test.xml'
+      }
+    }
+  }
+  post {
+    always {
+      summaryReport 'reports/*.xml'
+    }
+  }
+}
+```
 
-Sections are created using *\<section\> ... \</section\>* tags.  
-Section attributes are:
+| Parameter            | Description                                                                                 |
+|----------------------|---------------------------------------------------------------------------------------------|
+| `name`               | Comma-separated Ant patterns, relative to the archived artifacts. Required.                  |
+| `shownOnProjectPage` | Show the summary on the job page as well. Default `true`. |
 
--   **name**: section name
--   **fontcolor**: section font color
+For example: `summaryReport name: 'reports/*.xml', shownOnProjectPage: false`.
 
-Example:
+**Several stages:** `summaryReport` can be called in several stages, including parallel ones. A build always has
+**one** summary: each call adds the files that have not been published yet, and a file is never shown twice, even
+if patterns overlap. Files are identified by their path in the archived artifacts: if a later stage archives a
+file with the **same path** again, the new content is not published and the build log says
+`Skipping '<file>': a report with this name was already published in this build`. Give each stage's reports
+distinct names. Sections appear in the order they were published, and in file-name order within one call.
+Publishing once in `post { always { … } }` is the simplest way to get a summary even when a stage fails.
 
-``` syntaxhighlighter-pre
-<section name="Performance Summary" fontcolor="#ffffff">
+The job page shows the summary when the **last successful** build has one (the standard Jenkins behaviour for
+Pipeline jobs). Freestyle job pages show the latest completed build with a summary, looking back at most 25
+completed builds.
+
+### Errors
+
+If a file cannot be parsed, the summary shows **Parsing File Error** with the reason and a link to the file.
+If no archived artifact matches the pattern, the build log says so.
+
+## Report format
+
+Each XML file contains exactly **one `<section>`**. A section holds any mix of fields, tables, tabs and accordions,
+which are displayed in document order.
+
+```xml
+<section name="Build Summary">
+  <field name="Build status" value="All targets succeeded"/>
+  <table>...</table>
+  <tabs>...</tabs>
+  <accordion name="...">...</accordion>
 </section>
 ```
 
+### Section
+
+| Attribute   | Description                                     |
+|-------------|-------------------------------------------------|
+| `name`      | Title shown above the section.                  |
+| `fontcolor` | Title color, see [colors](#allowed-attribute-values). |
+
 ### Field
 
-Fields are created using *\<field\> ... \</field\>* tags.  
-Fields attributes are:
+A label with a value. The value can be a link. Text inside the element (usually in a `CDATA` block) is shown below
+the field as preformatted text.
 
--   **name**: field name
--   **value**: field value
--   **href**: HTTP link, relative to the project build. For instance, to
-    access artifact dir, you can specify href="artifact/artifacts"
--   **titlecolor**: font color for the field title
--   **detailcolor**: font color for the field details
--   **\<!\[CDATA\[ \]\]\>**: the CDATA term is used about text data that
-    should not be parsed by the XML parser.  
-    Everything inside a CDATA section is ignored by the parser. It can
-    be used to insert HTTP link given an absolute reference, as
-    specified in the example below. 
+| Attribute     | Description                                                                                       |
+|---------------|---------------------------------------------------------------------------------------------------|
+| `name`        | Label.                                                                                            |
+| `value`       | Value.                                                                                            |
+| `href`        | Makes the value a link. Relative links are resolved against the build, e.g. `artifact/report.html` or `console`. |
+| `titlecolor`  | Color of the whole field.                                                                         |
+| `detailcolor` | Color of the value.                                                                               |
 
-    > Only one CDATA is parsed between start and end field tag
-
-Example:
-
-``` syntaxhighlighter-pre
-<field name="Field Name To Display" titlecolor="black" value="My Field Value" detailcolor="#000000" href="artifacts/field.txt">
-    <![CDATA[
-        ....TEXT....
-        <a href="http://....">Link to something</a>
-        ...Some more text...
-     ]]>
+```xml
+<field name="Test report" value="Open the archived report" href="artifact/report.xml"/>
+<field name="Release notes" value="jenkins.io" href="https://www.jenkins.io/"/>
+<field name="Notes" value="Compiler output">
+  <![CDATA[Compiled 128 classes in 14.2 s
+Packaged summary_report.hpi (212 KB)]]>
 </field>
 ```
 
+> [!NOTE]
+> `CDATA` content is shown as plain text. HTML inside it is displayed as text and is not rendered.
+> Use the `href` attribute to make links.
+
 ### Table
 
-Tables are created using *\<table\> ... \</table\>* tags.  
-Fields attributes are:
+Rows are `<tr>` elements and cells are `<td>` elements. Every row should have the same number of cells.
 
--   ***sorttable="yes"****:* Each column become sortableTable structure:
--   Lines are created using *\<tr\>...\</tr\>* tags.
--   Column are created using *\<td\>...\</td\>* tags.
+| `<table>` attribute | Description                                                                                  |
+|---------------------|----------------------------------------------------------------------------------------------|
+| `sorttable`         | `yes` makes the columns sortable. The first row becomes the header; click a header to sort.  |
 
-The number of column must be identical  in each line.
+| `<td>` attribute | Description                                                          |
+|------------------|----------------------------------------------------------------------|
+| `value`          | Cell text.                                                           |
+| `title`          | Tooltip shown when hovering the cell.                                |
+| `href`           | Makes the cell text a link (relative links are resolved against the build). |
+| `bgcolor`        | Background color.                                                    |
+| `fontcolor`      | Text color.                                                          |
+| `fontattribute`  | Font weight: `normal`, `bold`, `bolder`, `lighter` or `100`–`900`.   |
+| `align`          | `left`, `center`, `right` or `justify`.                              |
+| `width`          | Cell width, e.g. `200`, `150px`, `25%`, `10em`.                      |
 
-Attributes of a cell are:
+Like a field, a cell can also contain text (for example in a `CDATA` block). It is shown as preformatted text.
 
--   **title**:\* \*The text to show when the cursor is over the table
-    cell.
--   **bgcolor**: Cell background color.  
-    Authorized values are: 
-    -   red, 
-    -   green, 
-    -   black, 
-    -   \#fffff....
--   **fontcolor**: Cell font color.  
-    Authorized values are: 
-    -   red,
-    -   green, 
-    -   black, 
-    -   \#fffff....
--   **fontattribute**: Cell font attribute  
-    Authorized values are:
-    -   normal, 
-    -   bold, 
-    -   number between 100 and 900
--   **href**: Link, this link is relative from the artifact storage
-    location.
--   **align**: The text alinment  
-    Authorized values are:
-    -   center, 
-    -   left, 
-    -   right, 
-    -   justify
--   **width**: The width of the cell
-
-Example:
-
-``` syntaxhighlighter-pre
+```xml
 <table sorttable="yes">
-        <tr>
-                <td value="Table title" bgcolor="red" fontcolor="black" fontattribute="bold" href="report.xls" align="center" width="200"/>
-                <td value="Column 1" bgcolor="white" fontcolor="black" fontattribute="normal" href="" align="center" width="200"/>
-        </tr>
-        <tr>
-                <td value="Line 1" bgcolor="white" fontcolor="black" fontattribute="normal" href="" align="left" width="200"/>
-                <td value="Value 1" bgcolor="white" fontcolor="black" fontattribute="normal" href="" align="none" width="200"/>
-        </tr>
+  <tr>
+    <td value="Module" fontattribute="bold"/>
+    <td value="Tests" fontattribute="bold" align="center"/>
+    <td value="Status" fontattribute="bold" align="center"/>
+  </tr>
+  <tr>
+    <td value="core"/>
+    <td value="412" align="center"/>
+    <td value="PASSED" bgcolor="#dcfce7" fontcolor="#166534" fontattribute="bold" align="center" title="All tests passed"/>
+  </tr>
+  <tr>
+    <td value="ui"/>
+    <td value="58" align="center"/>
+    <td value="UNSTABLE" bgcolor="#fef9c3" fontcolor="#854d0e" fontattribute="bold" align="center" title="2 tests failed"/>
+  </tr>
 </table>
 ```
 
+![Sortable table](docs/images/sortable-table.png)
+
 ### Tabs
 
-A tab set can contain a lot of tab. Tab sets are created using *\<tabs\>
-... \</tabs\>* tags.
+A `<tabs>` element contains one or more `<tab name="...">` elements. A tab can contain **fields and tables**,
+but not other tabs or accordions.
 
-In a tab set, a tab is created using *\<tab\> ... \</tab\>* tags.
-
-Tab attributes are:
-
--   **name**: Tab name
-
-Content allowed for a tab:
-
--   field
--   table
-
-> It's not possible to insert tabs or accordion.
-
-Example:
-
-``` syntaxhighlighter-pre
+```xml
 <tabs>
-    <tab name="First tab">
-        <field name="Build status" value="All target succeeded" />
-        <field name="Functionnal status" value="Validation is Ok" />
-    </tab>
-    <tab name="Second tab">
-        <table>
-            <tr>
-                <td value="Table title" bgcolor="red" fontcolor="black" fontattribute="bold" href="report.xls" align="center" width="200"/>
-                <td value="Column 1" bgcolor="white" fontcolor="black" fontattribute="normal" href="" align="center" width="200"/>
-            </tr>
-            <tr>
-                <td value="Line 1" bgcolor="white" fontcolor="black" fontattribute="normal" href="" align="left" width="200"/>
-                <td value="Value 1" bgcolor="white" fontcolor="black" fontattribute="normal" href="" align="none" width="200"/>
-            </tr>
-        </table>
-    </tab>
+  <tab name="Performance">
+    <field name="Average response time" value="182 ms" detailcolor="green"/>
+    <table>...</table>
+  </tab>
+  <tab name="Static analysis">
+    <field name="Warnings" value="3 new, 12 fixed"/>
+  </tab>
 </tabs>
 ```
 
-### Accordion.
+![Tabs](docs/images/tabs.png)
 
-Accordions are created using *\<accordion\> ... \</accordion\>* tags.  
-Accordion* *attributes are:
+### Accordion
 
--   **name**: Accordion name
+A collapsible block. It is closed by default and can contain **fields and tables**, but not tabs or other accordions.
 
-Content allowed for nn accordion:
+| Attribute | Description                  |
+|-----------|------------------------------|
+| `name`    | Title of the accordion.      |
 
--   fields 
--   table.
+```xml
+<accordion name="Environment details">
+  <field name="Agent" value="linux-amd64-07"/>
+  <field name="JDK" value="Temurin 21.0.5"/>
+</accordion>
+```
 
-> It's not possible to insert tabs or accordion.
+### Allowed attribute values
 
-### A Full Section Example
+Reports are produced by builds, so the plugin only accepts safe values. A value that does not match is
+**ignored**, and the element is displayed without it.
 
-``` syntaxhighlighter-pre
-<section name="" fontcolor="">
-    // To display a field
-    <field name="" titlecolor="" value="" detailcolor="" href=""> <![CDATA[  ]]> </field>
+| Kind                                                      | Accepted values                                                              |
+|-----------------------------------------------------------|------------------------------------------------------------------------------|
+| Colors (`fontcolor`, `bgcolor`, `titlecolor`, `detailcolor`) | a color name (`red`), a hex value (`#f00`, `#ff0000`, `#ff000080`), `rgb()`/`rgba()`/`hsl()`/`hsla()` with numbers |
+| `width`                                                   | a number, optionally followed by `px`, `%`, `em`, `rem`, `ex`, `ch`, `vw`, `vh` or `pt` |
+| `fontattribute`                                           | `normal`, `bold`, `bolder`, `lighter`, `100` … `900`                           |
+| `align`                                                   | `left`, `center`, `right`, `justify`                                         |
+| `href`                                                    | `http://`, `https://` and `mailto:` URLs, or relative links                  |
 
-    // To display a table
-    <table>
-        <tr>
-            <td value="" bgcolor="" fontcolor="" title="" fontattribute="" href="" align="" width=""/>
-            <td value="" bgcolor="" fontcolor="" title="" fontattribute="" href="" align="" width=""/>
-        </tr>
-        <tr>
-            <td value="" bgcolor="" fontcolor="" title="" fontattribute="" href="" align="" width=""/>
-            <td value="" bgcolor="" fontcolor="" title="" fontattribute="" href="" align="" width=""/>
-        </tr>
-    </table>
+### Complete example
 
-    // To display tabs
-    <tabs>
-        <tab name="">
-        // Only insert table or field in tab
-        </tab>
-        <tab name="">
-        // Only insert table or field in tab
-        </tab>
-    </tabs>
+[`docs/examples/summary-report.xml`](docs/examples/summary-report.xml) uses every element and produces the
+screenshots on this page.
 
-    // To display an accordion
-    <accordion name="">
-    // Only insert table or field in tab
-    </accordion>
-</section
+## Security
+
+Report files come from builds and are treated as untrusted input:
+
+- Text is always HTML-escaped, so a report cannot inject markup or scripts.
+- Links accept only `http://`, `https://`, `mailto:` and relative URLs. Other schemes such as `javascript:`, `data:` or `ftp:` are dropped.
+- Style attributes accept only the [allowed values](#allowed-attribute-values).
+- Files with a `DOCTYPE` declaration are rejected. This protects against XXE and entity expansion attacks.
+- The plugin uses no inline JavaScript and bundles no third-party JavaScript libraries.
+
+Please report security issues privately as described in the
+[Jenkins security policy](https://www.jenkins.io/security/reporting/), not in public issues.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). To try your changes in a local Jenkins:
+
+```bash
+mvn hpi:run
+```
+
+Then open <http://localhost:8080/jenkins/>. Release notes are published on
+[GitHub Releases](https://github.com/jenkinsci/summary_report-plugin/releases).
+
+## Maintainers
+
+- [@mPokornyETM](https://github.com/mPokornyETM)
+- [@vidhumahajan](https://github.com/vidhumahajan)
+- [@ambarox](https://github.com/ambarox)
+- [@ayyYoSam](https://github.com/ayyYoSam)
+
+This plugin is actively maintained. Co-contributors and feedback are welcome — please open an
+[issue](https://github.com/jenkinsci/summary_report-plugin/issues) or pull request.
 
 ## License
 
-All source code is licensed under the [MIT license](LICENSE)
+All source code is licensed under the [MIT license](LICENSE).
+
+---
+
+[Jenkins community](https://www.jenkins.io/participate/) • [Report a bug](https://github.com/jenkinsci/summary_report-plugin/issues)

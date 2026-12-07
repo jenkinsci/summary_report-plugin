@@ -201,4 +201,39 @@ public class Td {
             this.cdata = this.cdata + cdata;
         }
     }
+
+    /** @return background color safe for a {@code style} attribute, or {@code null} */
+    public String getSafeBgColor() {
+        return Sanitizer.color(bgColor);
+    }
+
+    /** @return font color safe for a {@code style} attribute, or {@code null} */
+    public String getSafeFontColor() {
+        return Sanitizer.color(fontColor);
+    }
+
+    /** @return font weight safe for a {@code style} attribute, or {@code null} */
+    public String getSafeFontAttribute() {
+        return Sanitizer.fontWeight(fontAttribute);
+    }
+
+    /** @return width safe for a {@code style} attribute, or {@code null} */
+    public String getSafeWidth() {
+        return Sanitizer.length(width);
+    }
+
+    /** @return alignment safe for an {@code align} attribute, or {@code null} */
+    public String getSafeAlign() {
+        return Sanitizer.align(align);
+    }
+
+    /**
+     * Safe link target.
+     *
+     * @param base prefix for relative links (the build number on the project page), may be {@code null}
+     * @return a safe {@code href} value, or {@code null} if there is no link or it is unsafe
+     */
+    public String resolveHref(final String base) {
+        return Sanitizer.resolve(href, base);
+    }
 }

@@ -1,0 +1,197 @@
+/*
+ * The MIT License
+ *
+ * Copyright (c) 2026, Jenkins project contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
+package hudson.plugins.summary_report;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import hudson.plugins.summary_report.report.Section;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import org.htmlunit.html.DomElement;
+import org.htmlunit.html.HtmlPage;
+import org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition;
+import org.jenkinsci.plugins.workflow.cps.SnippetizerTester;
+import org.jenkinsci.plugins.workflow.job.WorkflowJob;
+import org.jenkinsci.plugins.workflow.job.WorkflowRun;
+import org.jenkinsci.plugins.workflow.steps.CoreStep;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.jvnet.hudson.test.JenkinsRule;
+import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
+
+@WithJenkins
+class PipelineTest {
+
+    private JenkinsRule j;
+
+    @BeforeEach
+    void setUp(JenkinsRule rule) {
+        j = rule;
+    }
+
+    private static String report(String file, String name) {
+        return "writeFile file: '" + file + "', text: '<section name=\"" + name
+                + "\"><field name=\"f\" value=\"v\"/>"
+                + "<accordion name=\"acc\"><field name=\"a\" value=\"b\"/></accordion></section>'\n"
+                + "archiveArtifacts '" + file + "'\n";
+    }
+
+    private WorkflowRun run(String name, String script) throws Exception {
+        WorkflowJob p = j.createProject(WorkflowJob.class, name);
+        p.setDefinition(new CpsFlowDefinition(script, true));
+        return j.buildAndAssertSuccess(p);
+    }
+
+    private static List<String> sectionNames(WorkflowRun b) {
+        List<String> names = new ArrayList<>();
+        for (Section s : b.getAction(ACIPluginBuildAction.class).getReport().getSection()) {
+            names.add(s.getSectionName());
+        }
+        return names;
+    }
+
+    private static int occurrences(String text, String word) {
+        return text.split(java.util.regex.Pattern.quote(word), -1).length - 1;
+    }
+
+    @Test
+    void stagesAreMergedIntoOneSummaryWithoutDuplicates() throws Exception {
+        WorkflowRun b = run(
+                "stages",
+                "pipeline {\n  agent any\n  stages {\n"
+                        + "    stage('Build') { steps {\n" + report("build.xml", "Build stage")
+                        + "      summaryReport 'build.xml'\n    } }\n"
+                        + "    stage('Test') { steps {\n" + report("test.xml", "Test stage")
+                        // overlapping pattern: build.xml must not be published twice
+                        + "      summaryReport '*.xml'\n    } }\n"
+                        + "  }\n}");
+
+        assertEquals(1, b.getActions(ACIPluginBuildAction.class).size());
+        assertEquals(List.of("Build stage", "Test stage"), sectionNames(b));
+
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            String text = wc.getPage(b).asNormalizedText();
+            assertEquals(1, occurrences(text, "Build stage"), text);
+            assertEquals(1, occurrences(text, "Test stage"), text);
+        }
+
+        b.reload();
+        assertEquals(List.of("Build stage", "Test stage"), sectionNames(b));
+    }
+
+    @Test
+    void republishingTheSameFileNameIsLogged() throws Exception {
+        WorkflowRun b = run(
+                "samename",
+                "node {\n" + report("r.xml", "First content") + "summaryReport 'r.xml'\n"
+                        + report("r.xml", "Second content") + "summaryReport 'r.xml'\n}");
+        assertEquals(List.of("First content"), sectionNames(b));
+        j.assertLogContains("Skipping 'r.xml': a report with this name was already published in this build", b);
+    }
+
+    @Test
+    void parallelStagesArePublished() throws Exception {
+        WorkflowRun b = run(
+                "parallel",
+                "pipeline {\n  agent any\n  stages {\n    stage('Checks') { parallel {\n"
+                        + "      stage('A') { steps {\n" + report("a.xml", "Branch A") + "summaryReport 'a.xml'\n } }\n"
+                        + "      stage('B') { steps {\n" + report("b.xml", "Branch B") + "summaryReport 'b.xml'\n } }\n"
+                        + "      stage('C') { steps {\n" + report("c.xml", "Branch C") + "summaryReport 'c.xml'\n } }\n"
+                        + "    } }\n  }\n}");
+        assertEquals(1, b.getActions(ACIPluginBuildAction.class).size());
+        List<String> names = sectionNames(b);
+        assertEquals(3, names.size(), names.toString());
+        assertTrue(names.containsAll(List.of("Branch A", "Branch B", "Branch C")), names.toString());
+    }
+
+    @Test
+    void publishOnceInPostSection() throws Exception {
+        WorkflowRun b = run(
+                "post",
+                "pipeline {\n  agent any\n  stages {\n"
+                        + "    stage('Build') { steps {\n" + report("reports/2-build.xml", "Build") + "    } }\n"
+                        + "    stage('Test') { steps {\n" + report("reports/1-test.xml", "Test") + "    } }\n"
+                        + "  }\n  post { always { summaryReport 'reports/*.xml' } }\n}");
+        // sections are ordered by file name
+        assertEquals(List.of("Test", "Build"), sectionNames(b));
+    }
+
+    @Test
+    void summaryIsShownOnPipelineProjectPage() throws Exception {
+        WorkflowRun b = run("project", "node {\n" + report("r.xml", "Pipeline summary") + "summaryReport 'r.xml'\n}");
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            String text = wc.getPage(b.getParent()).asNormalizedText();
+            assertTrue(text.contains("Result of build #1"), text);
+            assertEquals(1, occurrences(text, "Pipeline summary"), text);
+        }
+    }
+
+    @Test
+    void summaryCanBeHiddenFromPipelineProjectPage() throws Exception {
+        WorkflowRun b = run(
+                "hidden",
+                "node {\n" + report("r.xml", "Only on build page")
+                        + "summaryReport name: 'r.xml', shownOnProjectPage: false\n}");
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            assertTrue(wc.getPage(b).asNormalizedText().contains("Only on build page"));
+            assertFalse(wc.getPage(b.getParent()).asNormalizedText().contains("Only on build page"));
+        }
+    }
+
+    @Test
+    void jobsWithoutSummaryHaveNoProjectAction() throws Exception {
+        WorkflowRun b = run("plain", "node { echo 'hello' }");
+        assertNull(b.getParent().getAction(ACIPluginProjectAction.class));
+    }
+
+    @Test
+    void eachSectionHasItsOwnRememberedState() throws Exception {
+        WorkflowRun b = run(
+                "keys", "node {\n" + report("one.xml", "One") + report("two.xml", "Two") + "summaryReport '*.xml'\n}");
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            HtmlPage page = wc.getPage(b);
+            Set<String> keys = new HashSet<>();
+            for (Object o : page.getByXPath("//*[@data-summary-report-key]")) {
+                assertTrue(keys.add(((DomElement) o).getAttribute("data-summary-report-key")), "duplicate key");
+            }
+            assertEquals(2, keys.size(), keys.toString());
+        }
+    }
+
+    @Test
+    void snippetUsesSymbol() throws Exception {
+        SnippetizerTester st = new SnippetizerTester(j);
+        st.assertRoundTrip(new CoreStep(new ACIPluginPublisher("reports/*.xml")), "summaryReport 'reports/*.xml'");
+        ACIPluginPublisher hidden = new ACIPluginPublisher("reports/*.xml");
+        hidden.setShownOnProjectPage(false);
+        st.assertRoundTrip(new CoreStep(hidden), "summaryReport name: 'reports/*.xml', shownOnProjectPage: false");
+        assertNotNull(hidden.getName());
+    }
+}

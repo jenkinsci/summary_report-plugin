@@ -1,0 +1,52 @@
+<!--
+The MIT License
+
+Copyright 2023 Martin Pokorny.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+-->
+<?jelly escape-by-default='true'?>
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
+    <!-- Renders a whole report. Expects: report (Report), fileErrors, fileErrorHrefIndex, projectname, buildn. -->
+    <j:forEach var="a" items="${report.section}" indexVar="indexA">
+        <!-- remembered UI state is keyed by report file; older builds have no file name and use the position -->
+        <j:set var="sectionKey" value="${a.fileName != null ? a.fileName : indexA}"/>
+        <h2 style="color:${a.safeFontColor};">${a.sectionName}</h2>
+        <j:forEach var="b" items="${a.objectList}" indexVar="indexB">
+            <j:choose>
+                <j:when test="${b.status == 'table'}">
+                    <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentTable.jelly"/>
+                </j:when>
+                <j:when test="${b.status == 'field'}">
+                    <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentField.jelly"/>
+                </j:when>
+                <j:when test="${b.status == 'accordion'}">
+                    <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentAccordion.jelly"/>
+                </j:when>
+                <j:when test="${b.status == 'tabs'}">
+                    <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentTabs.jelly"/>
+                </j:when>
+            </j:choose>
+        </j:forEach>
+    </j:forEach>
+    <j:forEach var="c" items="${fileErrors}">
+        <h2 class="summary_report_error">${c[1]}: <a href="${c[fileErrorHrefIndex]}">${c[5]}</a></h2>
+    </j:forEach>
+</j:jelly>

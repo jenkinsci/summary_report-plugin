@@ -138,4 +138,25 @@ public class Section {
     public void setFontColor(final String fontColor) {
         this.fontColor = fontColor;
     }
+
+    /** @return font color safe for a {@code style} attribute, or {@code null} */
+    public String getSafeFontColor() {
+        return Sanitizer.color(fontColor);
+    }
+
+    /**
+     * Report file this section was read from, relative to the artifacts directory.
+     * Used to give each tab set and accordion its own remembered state.
+     */
+    private String fileName;
+
+    /** @return the report file name, or {@code null} for sections stored by older versions */
+    public String getFileName() {
+        return fileName;
+    }
+
+    /** @param fileName the report file name, relative to the artifacts directory */
+    public void setFileName(final String fileName) {
+        this.fileName = fileName;
+    }
 }
