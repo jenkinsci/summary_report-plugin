@@ -183,6 +183,21 @@ class ParserXmlTest {
     }
 
     @Test
+    void indentedCdataBlockGivesExactlyItsContent() throws Exception {
+        ParserXml parser = parserFor("<section name=\"s\">\n"
+                + "  <field name=\"Notes\" value=\"v\">\n"
+                + "    <![CDATA[Compiled 128 classes in 14.2 s\n"
+                + "Packaged summary_report.hpi (212 KB)]]>\n"
+                + "  </field>\n"
+                + "</section>\n");
+        String error = parser.parse();
+        assertTrue(error.isEmpty(), error);
+        assertEquals(
+                "Compiled 128 classes in 14.2 s\nPackaged summary_report.hpi (212 KB)",
+                ((Field) parser.result().getObjectList().get(0)).getCdata());
+    }
+
+    @Test
     void textDeliveredInSeveralChunksIsJoined() throws Exception {
         ParserXml.Analyse handler = new ParserXml.Analyse();
         handler.startElement("", "", "section", new AttributesImpl());

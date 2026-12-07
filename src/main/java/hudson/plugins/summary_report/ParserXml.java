@@ -124,6 +124,7 @@ public class ParserXml {
         private Td tmpTd;
         private Accordion tmpAccordion;
         private final StringBuilder tmpText = new StringBuilder();
+        private final StringBuilder pendingSpace = new StringBuilder();
 
         /**
          * FLAGS
@@ -151,19 +152,28 @@ public class ParserXml {
 
             // SAX may deliver one text node in several chunks: collect them, the text is used in endElement
             if (fField || fTd) {
-                tmpText.append(ch, start, length);
+                if (new String(ch, start, length).matches("^\\s*$")) {
+                    // kept only if real text follows, and never before the first real text
+                    if (tmpText.length() > 0) {
+                        pendingSpace.append(ch, start, length);
+                    }
+                } else {
+                    tmpText.append(pendingSpace).append(ch, start, length);
+                    pendingSpace.setLength(0);
+                }
             }
         }
 
         /**
-         * Return the text collected for the current field or cell and reset the buffer.
+         * Return the text collected for the current field or cell and reset the buffers.
          *
-         * @return the text, or {@code null} if it contains only empty characters
+         * @return the text, or {@code null} if no chunk contained anything but empty characters
          */
         private String collectedText() {
             final String lecture = tmpText.toString();
             tmpText.setLength(0);
-            return lecture.matches("^\\s*$") ? null : lecture;
+            pendingSpace.setLength(0);
+            return lecture.isEmpty() ? null : lecture;
         }
 
         Section getSection() {
