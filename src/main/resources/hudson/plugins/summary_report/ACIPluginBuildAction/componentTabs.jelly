@@ -22,108 +22,21 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 -->
 <?jelly escape-by-default='true'?>
-<j:jelly xmlns:j="jelly:core"
-    xmlns:st="jelly:stapler"
-    xmlns:d="jelly:define"
-    xmlns:l="/lib/layout"
-    xmlns:t="/lib/hudson"
-    xmlns:f="/lib/form"
-    xmlns:i="jelly:fmt"
-    xmlns:local="local">
-    <script type="text/javascript">
-        <!-- Function who create tabs -->
-        function create_tabs(tabName){
-           jQuery(function (){
-              var cookieName = tabName;
-              jQuery(tabName).tabs({
-
-                    selected: ( jQuery.cookies.get( cookieName ) || 0 ),
-                    select: function( e, ui )
-                    {
-                            jQuery.cookies.set( cookieName, ui.index );
-                    }
-
-                } );
-           })
-        }
-    </script>
-
-    <script type="text/javascript">
-        create_tabs('#tabs${projectname}'+${buildnumber}+${indexA}+${indexB});
-    </script>
-
-    <div id="tabs${projectname}${buildnumber}${indexA}${indexB}">
-        <ul>
-            <j:forEach var="k" items="${b.tabList}" indexVar="indexK">
-                <li>
-                    <a href="#tabs-${projectname}${buildnumber}${indexA}${indexB}${indexK}">${k.tabName}</a>
-                </li>
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
+    <!-- Expects: b (Tabs), projectname, sectionKey, indexB, buildn. Behaviour lives in summary_report.js (no inline script, CSP compliant). -->
+    <j:set var="tabs" value="${b}"/>
+    <div class="summary_report_tabs" data-summary-report-key="tabs:${projectname}:${sectionKey}:${indexB}">
+        <div class="summary_report_tab_bar" role="tablist">
+            <j:forEach var="k" items="${tabs.tabList}" indexVar="indexK">
+                <button type="button" class="summary_report_tab" role="tab" data-index="${indexK}">${k.tabName}</button>
             </j:forEach>
-        </ul>
-
-        <j:forEach var="l" items="${b.tabList}" indexVar="indexL">
-
-            <div id="tabs-${projectname}${buildnumber}${indexA}${indexB}${indexL}">
-
-                <j:forEach var="m" items="${l.objectList}">
-
-                    <!-- if the object is a table -->
-                    <j:if test="${m.status == 'table'}">
-
-                        <j:set var="sorttable" value=""/>
-
-                        <!-- if b.sorttable == yes -->
-                        <j:if test="${m.sorttable}">
-                            <j:set var="sorttable" value="sortable"/>
-                        </j:if>
-
-                        <table class="summary_report_table ${sorttable}">
-                            <j:forEach var="o" items="${m.trList}">
-                                <tr>
-                                    <j:forEach var="p" items="${o.tdList}">
-                                        <td style="width:${p.width}; background-color:${p.bgColor};" title="${p.title}" align="${p.align}">
-                                            <j:if test="${p.tdValue != null}">
-                                                <j:set var="phref" value="${p.href}"/>
-                                                <j:if test="${p.href != null}">
-                                                    <j:set var="phref" value="${buildn}${p.href}"/>
-                                                </j:if>
-                                                <a style="color:${p.fontColor}; font-weight:${p.fontAttribute};" href="${phref}">
-                                                   ${p.tdValue}
-                                                </a>
-                                            </j:if>
-
-                                            <j:if test="${p.cdata != null}">
-                                                <pre style="color:${p.fontColor}; font-weight:${p.fontAttribute};">
-                                                    ${p.cdata}
-                                                </pre>
-                                            </j:if>
-
-                                        </td>
-                                    </j:forEach>
-                                </tr>
-                            </j:forEach>
-                        </table>
-                    </j:if>
-
-                    <!-- if the object is a field -->
-                    <j:if test="${m.status == 'field'}">
-                        <j:set var="phref" value="${m.href}"/>
-                        <j:if test="${m.href != null}">
-                            <j:set var="phref" value="${buildn}${m.href}"/>
-                        </j:if>
-                        <!--<p><b>${m.fieldName}:</b> <a href="${phref}">${m.fieldValue}</a></p>-->
-                        <p style="color:${m.titleColor};">
-                            <b>${m.fieldName}: </b>
-                            <a style="color:${m.detailColor};" href="${phref}">${m.fieldValue}</a>
-                        </p>
-                        <pre>${m.cdata}</pre>
-                    </j:if>
-
-                </j:forEach>
-
+        </div>
+        <j:forEach var="l" items="${tabs.tabList}" indexVar="indexL">
+            <div class="summary_report_tab_panel" role="tabpanel" data-index="${indexL}">
+                <j:set var="objects" value="${l.objectList}"/>
+                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentObjects.jelly"/>
             </div>
-
         </j:forEach>
-
     </div>
 </j:jelly>

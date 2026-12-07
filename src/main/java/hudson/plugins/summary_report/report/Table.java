@@ -101,4 +101,10 @@ public class Table {
     public void addTr(final Tr tr) {
         this.trList.add(tr);
     }
+
+    /** @return whether the table should be rendered sortable */
+    public boolean isSortable() {
+        String v = sorttable == null ? "" : sorttable.trim();
+        return v.equalsIgnoreCase("yes") || v.equalsIgnoreCase("true");
+    }
 }

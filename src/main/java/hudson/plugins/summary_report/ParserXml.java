@@ -24,7 +24,6 @@
 
 package hudson.plugins.summary_report;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.plugins.summary_report.report.Accordion;
 import hudson.plugins.summary_report.report.Field;
 import hudson.plugins.summary_report.report.Section;
@@ -35,40 +34,65 @@ import hudson.plugins.summary_report.report.Td;
 import hudson.plugins.summary_report.report.Tr;
 import java.io.File;
 import java.io.IOException;
+import javax.xml.XMLConstants;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParser;
 import javax.xml.parsers.SAXParserFactory;
 import org.xml.sax.Attributes;
 import org.xml.sax.SAXException;
+import org.xml.sax.SAXNotRecognizedException;
+import org.xml.sax.SAXNotSupportedException;
 import org.xml.sax.helpers.DefaultHandler;
 
 /**
  * XML Parser Class.
+ *
+ * <p>Report files come from builds and are untrusted. The parser therefore refuses DOCTYPE
+ * declarations, which disables external entities (XXE) and entity expansion attacks.
  */
 public class ParserXml {
 
-    private static Section resultat;
-    private static String xmlPath;
+    private final String xmlPath;
+    private Section resultat;
+
     /**
      * XML Parser.
      *
      * @param xmlFile
      * 		Access path to the xml file
      */
-    @SuppressFBWarnings(value = "ST_WRITE_TO_STATIC_FROM_INSTANCE_METHOD", justification = "need to be fixed")
     public ParserXml(final String xmlFile) {
-        xmlPath = xmlFile;
+        this.xmlPath = xmlFile;
+    }
+
+    /**
+     * Create a SAX parser factory hardened against XXE.
+     */
+    static SAXParserFactory newSecureFactory()
+            throws ParserConfigurationException, SAXNotRecognizedException, SAXNotSupportedException {
+        final SAXParserFactory factory = SAXParserFactory.newInstance();
+        factory.setNamespaceAware(false);
+        factory.setValidating(false);
+        factory.setXIncludeAware(false);
+        factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+        factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+        factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+        factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+        factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
+        return factory;
     }
 
     /**
      * Parsing entry point.
+     *
+     * @return an empty string on success, otherwise the error message
      */
     public String parse() {
         try {
-            final SAXParserFactory fabrique = SAXParserFactory.newInstance();
-            final SAXParser parseur = fabrique.newSAXParser();
-            final DefaultHandler gestionnaire = new Analyse();
+            final SAXParser parseur = newSecureFactory().newSAXParser();
+            final Analyse gestionnaire = new Analyse();
             parseur.parse(new File(xmlPath), gestionnaire);
+            resultat = gestionnaire.getSection();
         } catch (ParserConfigurationException pce) {
             return pce.toString();
         } catch (SAXException sax) {
@@ -137,10 +161,8 @@ public class ParserXml {
             }
         }
 
-        @Override
-        @SuppressFBWarnings(value = "ST_WRITE_TO_STATIC_FROM_INSTANCE_METHOD", justification = "need to be fixed")
-        public void endDocument() throws SAXException {
-            resultat = section;
+        Section getSection() {
+            return section;
         }
 
         @Override

@@ -22,47 +22,44 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 -->
 <?jelly escape-by-default='true'?>
-<j:jelly xmlns:j="jelly:core"
-    xmlns:st="jelly:stapler"
-    xmlns:d="jelly:define"
-    xmlns:l="/lib/layout"
-    xmlns:t="/lib/hudson"
-    xmlns:f="/lib/form"
-    xmlns:i="jelly:fmt"
-    xmlns:local="local">
-
-    <j:set var="sorttable" value=""/>
-
-    <!-- if b.sorttable == yes -->
-    <j:if test="${b.sorttable}">
-        <j:set var="sorttable" value="summary_report_sortable"/>
-    </j:if>
-
-    <table class="summary_report_table ${sorttable}">
-        <tbody>
-            <j:forEach var="o" items="${b.trList}">
-                <tr>
-                    <j:forEach var="p" items="${o.tdList}">
-                        <td style="width:${p.width}; background-color:${p.bgColor};" title="${p.title}" align="${p.align}">
-                            <j:if test="${p.tdValue != null}">
-                                <j:set var="phref" value="${p.href}"/>
-                                <j:if test="${p.href != null}">
-                                    <j:set var="phref" value="${buildn}${p.href}"/>
-                                </j:if>
-                                <a style="color:${p.fontColor}; font-weight:${p.fontAttribute};" href="${phref}">
-                                   ${p.tdValue}
-                                </a>
-                            </j:if>
-                            <j:if test="${p.cdata != null}">
-                                <pre style="color:${p.fontColor}; font-weight:${p.fontAttribute};">
-                                    ${p.cdata}
-                                </pre>
-                            </j:if>
-                        </td>
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
+    <!-- Expects: b (Table), buildn. Sorting uses the 'sortable' support built into Jenkins core. -->
+    <j:choose>
+        <j:when test="${b.sortable and b.trList.size() > 0}">
+            <table class="summary_report_table sortable">
+                <thead>
+                    <j:set var="headerCell" value="${true}"/>
+                    <tr>
+                        <j:forEach var="p" items="${b.trList.get(0).tdList}">
+                            <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentCell.jelly"/>
+                        </j:forEach>
+                    </tr>
+                </thead>
+                <j:set var="headerCell" value="${false}"/>
+                <tbody>
+                    <j:forEach var="o" items="${b.trList}" begin="1">
+                        <tr>
+                            <j:forEach var="p" items="${o.tdList}">
+                                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentCell.jelly"/>
+                            </j:forEach>
+                        </tr>
                     </j:forEach>
-                </tr>
-            </j:forEach>
-        </tbody>
-    </table>
-
+                </tbody>
+            </table>
+        </j:when>
+        <j:otherwise>
+            <table class="summary_report_table">
+                <tbody>
+                    <j:forEach var="o" items="${b.trList}">
+                        <tr>
+                            <j:forEach var="p" items="${o.tdList}">
+                                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentCell.jelly"/>
+                            </j:forEach>
+                        </tr>
+                    </j:forEach>
+                </tbody>
+            </table>
+        </j:otherwise>
+    </j:choose>
 </j:jelly>

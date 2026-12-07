@@ -28,11 +28,13 @@ import hudson.Extension;
 import hudson.model.AbstractProject;
 import hudson.tasks.BuildStepDescriptor;
 import hudson.tasks.Publisher;
+import org.jenkinsci.Symbol;
 
 /**
  * Plugin connection to jenkins.
  */
 @Extension
+@Symbol("summaryReport")
 @SuppressFBWarnings(value = "MC_OVERRIDABLE_METHOD_CALL_IN_CONSTRUCTOR", justification = "need to be fixed")
 public class ACIPluginDescriptor extends BuildStepDescriptor<Publisher> {
 

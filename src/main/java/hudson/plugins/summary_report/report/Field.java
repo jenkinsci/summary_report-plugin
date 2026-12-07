@@ -165,4 +165,24 @@ public class Field {
     public void setDetailColor(final String detailColor) {
         this.detailColor = detailColor;
     }
+
+    /** @return title color safe for a {@code style} attribute, or {@code null} */
+    public String getSafeTitleColor() {
+        return Sanitizer.color(titleColor);
+    }
+
+    /** @return detail color safe for a {@code style} attribute, or {@code null} */
+    public String getSafeDetailColor() {
+        return Sanitizer.color(detailColor);
+    }
+
+    /**
+     * Safe link target.
+     *
+     * @param base prefix for relative links (the build number on the project page), may be {@code null}
+     * @return a safe {@code href} value, or {@code null} if there is no link or it is unsafe
+     */
+    public String resolveHref(final String base) {
+        return Sanitizer.resolve(href, base);
+    }
 }

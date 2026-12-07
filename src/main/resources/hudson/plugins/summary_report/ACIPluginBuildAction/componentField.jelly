@@ -22,36 +22,22 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 -->
 <?jelly escape-by-default='true'?>
-<j:jelly xmlns:j="jelly:core"
-    xmlns:st="jelly:stapler"
-    xmlns:d="jelly:define"
-    xmlns:l="/lib/layout"
-    xmlns:t="/lib/hudson"
-    xmlns:f="/lib/form"
-    xmlns:i="jelly:fmt"
-    xmlns:local="local">
-    <div class="summary_report_field" style="color:${b.titleColor};">
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
+    <!-- Expects: b (Field), buildn. All attribute values are sanitized. -->
+    <div class="summary_report_field" style="color:${b.safeTitleColor};">
         <span>${b.fieldName}</span>
-        <span style="color:${b.detailColor};">
-            <j:if test="${(b.href != null) &amp;&amp; (b.href.length() > 6) &amp;&amp; (b.href.substring(0,7) == 'http://')}">
-                <a href="${b.href}">${b.fieldValue}</a>
-            </j:if>
-
-            <j:if test="${(b.href != null) &amp;&amp; (b.href.length() > 7) &amp;&amp; (b.href.substring(0,8) == 'https://')}">
-                <a href="${b.href}">${b.fieldValue}</a>
-            </j:if>
-
-            <j:if test="${b.href == null}">
-                ${b.fieldValue}
-            </j:if>
-
-            <j:if test="${(b.href != null) &amp;&amp; (b.href.length() > 6) &amp;&amp; (b.href.substring(0,7) != 'http://') &amp;&amp; (b.href.length() > 7) &amp;&amp; (b.href.substring(0,8) != 'https://')}">
-                <a href="${buildn}${b.href}">${b.fieldValue}</a>
-            </j:if>
+        <span style="color:${b.safeDetailColor};">
+            <j:set var="fieldHref" value="${b.resolveHref(buildn)}"/>
+            <j:choose>
+                <j:when test="${fieldHref != null}">
+                    <a href="${fieldHref}">${b.fieldValue}</a>
+                </j:when>
+                <j:otherwise>${b.fieldValue}</j:otherwise>
+            </j:choose>
         </span>
     </div>
-
-
-    <pre>${b.cdata}</pre>
+    <j:if test="${b.cdata != null}">
+        <pre>${b.cdata}</pre>
+    </j:if>
 </j:jelly>
-

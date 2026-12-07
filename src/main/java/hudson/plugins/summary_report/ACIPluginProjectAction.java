@@ -23,27 +23,23 @@
  */
 package hudson.plugins.summary_report;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import hudson.model.AbstractBuild;
+import edu.umd.cs.findbugs.annotations.CheckForNull;
+import edu.umd.cs.findbugs.annotations.NonNull;
+import hudson.Extension;
 import hudson.model.AbstractProject;
 import hudson.model.Action;
-import hudson.model.Descriptor;
+import hudson.model.Job;
+import hudson.model.Run;
 import hudson.plugins.summary_report.report.Report;
-import hudson.tasks.Publisher;
-import hudson.util.DescribableList;
-import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import jenkins.model.TransientActionFactory;
 
 /**
- * Action to perform at project page.
+ * Action to perform at project page: shows the summary of the last completed build that has one.
  */
-@SuppressFBWarnings(value = "SE_BAD_FIELD", justification = "need to be fixed")
-public class ACIPluginProjectAction implements Action, Serializable {
-
-    /**
-     * Version ID.
-     */
-    private static final long serialVersionUID = 1L;
+public class ACIPluginProjectAction implements Action {
 
     /**
      * Name of the URL where results are available.
@@ -51,9 +47,22 @@ public class ACIPluginProjectAction implements Action, Serializable {
     public static final String URL_NAME = "aciResult";
 
     /**
-     * Project structure.
+     * How many completed builds are inspected, newest first, to find one with a summary.
+     * Bounded so that job pages stay fast for jobs with a long history.
      */
-    private AbstractProject<?, ?> project;
+    static final int MAX_BUILDS_TO_INSPECT = 25;
+
+    private final transient Job<?, ?> project;
+
+    /**
+     * Assign project.
+     *
+     * @param project
+     * 		Assign the current project
+     */
+    public ACIPluginProjectAction(final Job<?, ?> project) {
+        this.project = project;
+    }
 
     /**
      * Assign project.
@@ -62,62 +71,62 @@ public class ACIPluginProjectAction implements Action, Serializable {
      * 		Assign the current project
      */
     public ACIPluginProjectAction(final AbstractProject<?, ?> project) {
-        this.project = project;
+        this((Job<?, ?>) project);
     }
 
     /**
-     * The getIconFileName function
-     * create a link to a new page with url:
-     * 		http://{root}/job/{job name}/URL_NAME
-     * for the page of the project.
-     * This is not used in our context.
+     * Not shown in the side panel.
      *
      * @return null
      */
     public String getIconFileName() {
         return null;
     }
+
     /**
-     * The getDisplayName function
-     * create a link to a new page with url:
-     * 		http://{root}/job/{job name}/URL_NAME
-     * for the page of the project.
-     * This is not used in our context.
+     * Not shown in the side panel.
      *
      * @return null
      */
     public String getDisplayName() {
-        //        return "ACIProjectAction";
-        return null;
-    }
-    /**
-     * The getUrlName function
-     * create a link to a new page with url:
-     * 		http://{root}/job/{job name}/URL_NAME
-     * for the page of the project.
-     * This is not used in our context.
-     *
-     * @return null
-     */
-    public String getUrlName() {
-        //        return URL_NAME;
         return null;
     }
 
     /**
-     * Returns the last finished build.
+     * Not shown in the side panel.
      *
-     * @return build
-     * 		the last finished build or <code>null</code>
-     * 		if there is no such build
+     * @return null
      */
-    public AbstractBuild<?, ?> getLastFinishedBuild() {
-        AbstractBuild<?, ?> lastBuild = project.getLastBuild();
-        while (lastBuild != null
-                && (lastBuild.isBuilding() || lastBuild.getAction(ACIPluginBuildAction.class) == null)) {
-            lastBuild = lastBuild.getPreviousCompletedBuild();
+    public String getUrlName() {
+        return null;
+    }
+
+    /**
+     * Returns the last completed build that has a summary.
+     *
+     * @return the build, or {@code null} if there is no such build
+     */
+    @CheckForNull
+    public Run<?, ?> getLastFinishedBuild() {
+        return findLastFinishedBuild(project);
+    }
+
+    @CheckForNull
+    static Run<?, ?> findLastFinishedBuild(Job<?, ?> job) {
+        Run<?, ?> run = job.getLastCompletedBuild();
+        for (int i = 0; run != null && i < MAX_BUILDS_TO_INSPECT; i++) {
+            if (!run.isBuilding() && run.getAction(ACIPluginBuildAction.class) != null) {
+                return run;
+            }
+            run = run.getPreviousCompletedBuild();
         }
-        return lastBuild;
+        return null;
+    }
+
+    @CheckForNull
+    private ACIPluginBuildAction getLastBuildAction() {
+        Run<?, ?> build = getLastFinishedBuild();
+        return build == null ? null : build.getAction(ACIPluginBuildAction.class);
     }
 
     /**
@@ -126,14 +135,10 @@ public class ACIPluginProjectAction implements Action, Serializable {
      * @return report
      * 		The last Report
      */
+    @CheckForNull
     public Report getReport() {
-        AbstractBuild<?, ?> build = getLastFinishedBuild();
-        // When the project has not had a build yet, build is null
-        if (build == null) {
-            return null;
-        }
-        ACIPluginBuildAction resultAction = build.getAction(ACIPluginBuildAction.class);
-        return resultAction.getReport();
+        ACIPluginBuildAction resultAction = getLastBuildAction();
+        return resultAction == null ? null : resultAction.getReport();
     }
 
     /**
@@ -142,14 +147,10 @@ public class ACIPluginProjectAction implements Action, Serializable {
      * @return fileerror
      * 		The last FileError
      */
+    @CheckForNull
     public ArrayList<ArrayList<String>> getFileError() {
-        AbstractBuild<?, ?> build = getLastFinishedBuild();
-        // When the project has not had a build yet, build is null
-        if (build == null) {
-            return null;
-        }
-        ACIPluginBuildAction resultAction = build.getAction(ACIPluginBuildAction.class);
-        return resultAction.getFileError();
+        ACIPluginBuildAction resultAction = getLastBuildAction();
+        return resultAction == null ? null : resultAction.getFileError();
     }
 
     /**
@@ -165,15 +166,48 @@ public class ACIPluginProjectAction implements Action, Serializable {
     }
 
     /**
-     * This method return a boolean indicating whether to
-     * display the report on the project page.
+     * Whether to display the report on the project page.
+     * Freestyle jobs follow the publisher configuration; Pipeline jobs, which have no publisher
+     * configuration, follow the setting of the last publish call of the build.
      *
      * @return shownOnProjectPage
-     *                 The project name
      */
     public boolean isShownOnProjectPage() {
-        DescribableList<Publisher, Descriptor<Publisher>> publishers = project.getPublishersList();
-        ACIPluginPublisher publisher = publishers.get(ACIPluginPublisher.class);
-        return publisher.isShownOnProjectPage();
+        if (project instanceof AbstractProject) {
+            ACIPluginPublisher publisher =
+                    ((AbstractProject<?, ?>) project).getPublishersList().get(ACIPluginPublisher.class);
+            if (publisher != null) {
+                return publisher.isShownOnProjectPage();
+            }
+        }
+        ACIPluginBuildAction action = getLastBuildAction();
+        if (action == null) {
+            return false;
+        }
+        Boolean shown = action.getShownOnProjectPage();
+        return shown == null || shown;
+    }
+
+    /**
+     * Adds the project action to jobs that are not {@link AbstractProject} (for example Pipeline
+     * jobs). Freestyle jobs get it from {@link ACIPluginPublisher#getProjectAction(AbstractProject)}.
+     */
+    @Extension
+    @SuppressWarnings("rawtypes")
+    public static final class JobActionFactory extends TransientActionFactory<Job> {
+
+        @Override
+        public Class<Job> type() {
+            return Job.class;
+        }
+
+        @NonNull
+        @Override
+        public Collection<? extends Action> createFor(@NonNull Job target) {
+            if (target instanceof AbstractProject || findLastFinishedBuild(target) == null) {
+                return Collections.emptyList();
+            }
+            return Collections.singleton(new ACIPluginProjectAction((Job<?, ?>) target));
+        }
     }
 }

@@ -1,46 +1,90 @@
 .summary_report_project h1 {
-    text-align: center;
+  text-align: center;
 }
 
 .summary_report_project {
-    margin-right: 2em;
-    margin-top: 5em;
+  margin-right: 2em;
+  margin-top: 2em;
 }
 
 .summary_report_field {
-    margin-top: 1em;
+  margin-top: 1em;
 }
 
 .summary_report_field span:first-child {
-    font-weight: bold;
-    padding-right: 0.7em;
+  font-weight: bold;
+  padding-right: 0.7em;
 }
 
-.summary_report_field span:first-child:after {
-    content: ":";
+.summary_report_field span:first-child::after {
+  content: ":";
 }
 
 .summary_report_table {
-  border: 1px solid black;
+  border: 1px solid var(--table-border-color, currentColor);
   border-collapse: collapse;
+  margin: 1em 0;
 }
 
-.summary_report_table th {
-    border: 1px solid black;
-    padding: 0.6em;
-}
-
+.summary_report_table th,
 .summary_report_table td {
-    border: 1px solid black;
-    padding: 0.6em;
+  border: 1px solid var(--table-border-color, currentColor);
+  padding: 0.6em;
 }
 
-.summary_report_sortable .headerSortDown {
-    background-color: #333;
-    color: #fff;
+.summary_report_table thead td {
+  font-weight: bold;
 }
 
-.summary_report_sortable .headerSortUp {
-    background-color: #333;
-    color: #fff;
+.summary_report_error {
+  color: var(--error-color, #cc0000);
+}
+
+/* Accordion (native <details>) */
+.summary_report_accordion {
+  border: 1px solid var(--light-grey, #ccc);
+  border-radius: 4px;
+  margin: 1em 0;
+}
+
+.summary_report_accordion > summary {
+  cursor: pointer;
+  font-weight: bold;
+  padding: 0.5em 0.8em;
+}
+
+.summary_report_accordion_body {
+  padding: 0 0.8em 0.8em;
+}
+
+/* Tabs */
+.summary_report_tabs {
+  margin: 1em 0;
+}
+
+.summary_report_tab_bar {
+  border-bottom: 1px solid var(--light-grey, #ccc);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em;
+}
+
+.summary_report_tab {
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0.4em 0.9em;
+}
+
+.summary_report_tab--active {
+  border-color: var(--light-grey, #ccc);
+  font-weight: bold;
+}
+
+.summary_report_tab_panel {
+  padding: 0.8em 0;
 }
