@@ -152,7 +152,7 @@ public class ParserXml {
 
             // SAX may deliver one text node in several chunks: collect them, the text is used in endElement
             if (fField || fTd) {
-                if (new String(ch, start, length).matches("^\\s*$")) {
+                if (new String(ch, start, length).isBlank()) {
                     // kept only if real text follows, and never before the first real text
                     if (tmpText.length() > 0) {
                         pendingSpace.append(ch, start, length);

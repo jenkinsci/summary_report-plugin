@@ -198,6 +198,21 @@ class ParserXmlTest {
     }
 
     @Test
+    void exampleReportNotesFieldHasExactlyItsText() {
+        ParserXml parser =
+                new ParserXml(Path.of("docs", "examples", "summary-report.xml").toString());
+        String error = parser.parse();
+        assertTrue(error.isEmpty(), error);
+        Field notes = parser.result().getObjectList().stream()
+                .filter(Field.class::isInstance)
+                .map(Field.class::cast)
+                .filter(field -> "Notes".equals(field.getFieldName()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals("Compiled 128 classes in 14.2 s\nPackaged summary_report.hpi (212 KB)", notes.getCdata());
+    }
+
+    @Test
     void textDeliveredInSeveralChunksIsJoined() throws Exception {
         ParserXml.Analyse handler = new ParserXml.Analyse();
         handler.startElement("", "", "section", new AttributesImpl());
