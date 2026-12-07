@@ -150,7 +150,9 @@ class ACIPluginPublisherTest {
 
     @Test
     void maliciousReportIsRenderedSafely() throws Exception {
-        FreeStyleBuild build = buildWithReport("x'ss\"job", MALICIOUS_REPORT, true);
+        // a single quote would break out of a JavaScript string (SECURITY-3750); '"' is not allowed in
+        // job names on Windows, because jobs are stored in directories named after them
+        FreeStyleBuild build = buildWithReport("x'ss job", MALICIOUS_REPORT, true);
         assertTrue(build.getAction(ACIPluginBuildAction.class).getFileError().isEmpty());
 
         try (JenkinsRule.WebClient wc = j.createWebClient()) {
