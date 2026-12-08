@@ -243,6 +243,16 @@ final class SectionBuilder {
         return inField || inCell;
     }
 
+    /** Whether a field is open, so that {@link #endField(String)} would take the text. */
+    boolean fieldOpen() {
+        return inField;
+    }
+
+    /** Whether a cell is open, so that {@link #endCell(String)} would take the text. */
+    boolean cellOpen() {
+        return inCell;
+    }
+
     /** Return the section with everything attached so far. */
     Section build() {
         return section;
