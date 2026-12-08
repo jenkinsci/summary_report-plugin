@@ -26,10 +26,13 @@ package hudson.plugins.summary_report;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import hudson.plugins.summary_report.report.Field;
 import hudson.plugins.summary_report.report.Section;
+import hudson.plugins.summary_report.report.Table;
+import hudson.plugins.summary_report.report.Tr;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -38,6 +41,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.xml.sax.helpers.AttributesImpl;
 
 class ParserXmlTest {
 
@@ -124,5 +128,100 @@ class ParserXmlTest {
         assertEquals("first", first.result().getSectionName());
         assertEquals("second", second.result().getSectionName());
         assertEquals("1", ((Field) first.result().getObjectList().get(0)).getFieldValue());
+    }
+
+    @Test
+    void singleCharacterCellIsKept() throws Exception {
+        ParserXml parser = parserFor(
+                "<section name=\"s\"><table><tr><td value=\"5\"/><td>5</td><td><![CDATA[7]]></td></tr></table></section>");
+        String error = parser.parse();
+        assertTrue(error.isEmpty(), error);
+        Tr row = ((Table) parser.result().getObjectList().get(0)).getTrList().get(0);
+        assertEquals("5", row.getTdList().get(0).getTdValue());
+        assertNull(row.getTdList().get(0).getCdata());
+        assertEquals("5", row.getTdList().get(1).getCdata());
+        assertEquals("7", row.getTdList().get(2).getCdata());
+    }
+
+    @Test
+    void singleCharacterFieldIsKept() throws Exception {
+        ParserXml parser = parserFor("<section name=\"s\"><field name=\"f\" value=\"5\"><![CDATA[x]]></field>"
+                + "<field name=\"g\" value=\"v\">y</field></section>");
+        String error = parser.parse();
+        assertTrue(error.isEmpty(), error);
+        Field first = (Field) parser.result().getObjectList().get(0);
+        assertEquals("5", first.getFieldValue());
+        assertEquals("x", first.getCdata());
+        assertEquals("y", ((Field) parser.result().getObjectList().get(1)).getCdata());
+    }
+
+    @Test
+    void whitespaceBetweenTagsCreatesNoContent() throws Exception {
+        ParserXml parser = parserFor("<section name=\"s\">\n"
+                + "  <field name=\"f\" value=\"v\">\n  </field>\n"
+                + "  <field name=\"g\" value=\"v\"> </field>\n"
+                + "  <table>\n"
+                + "    <tr>\n"
+                + "      <td value=\"a\">\n      </td>\n"
+                + "      <td value=\"b\"> </td>\n"
+                + "      <td>5</td>\n"
+                + "    </tr>\n"
+                + "  </table>\n"
+                + "</section>\n");
+        String error = parser.parse();
+        assertTrue(error.isEmpty(), error);
+        assertEquals(3, parser.result().getObjectList().size());
+        assertNull(((Field) parser.result().getObjectList().get(0)).getCdata());
+        assertNull(((Field) parser.result().getObjectList().get(1)).getCdata());
+        Table table = (Table) parser.result().getObjectList().get(2);
+        assertEquals(1, table.getTrList().size());
+        Tr row = table.getTrList().get(0);
+        assertEquals(3, row.getTdList().size());
+        assertNull(row.getTdList().get(0).getCdata());
+        assertNull(row.getTdList().get(1).getCdata());
+        assertEquals("5", row.getTdList().get(2).getCdata());
+    }
+
+    @Test
+    void indentedCdataBlockGivesExactlyItsContent() throws Exception {
+        ParserXml parser = parserFor("<section name=\"s\">\n"
+                + "  <field name=\"Notes\" value=\"v\">\n"
+                + "    <![CDATA[Compiled 128 classes in 14.2 s\n"
+                + "Packaged summary_report.hpi (212 KB)]]>\n"
+                + "  </field>\n"
+                + "</section>\n");
+        String error = parser.parse();
+        assertTrue(error.isEmpty(), error);
+        assertEquals(
+                "Compiled 128 classes in 14.2 s\nPackaged summary_report.hpi (212 KB)",
+                ((Field) parser.result().getObjectList().get(0)).getCdata());
+    }
+
+    @Test
+    void exampleReportNotesFieldHasExactlyItsText() {
+        ParserXml parser =
+                new ParserXml(Path.of("docs", "examples", "summary-report.xml").toString());
+        String error = parser.parse();
+        assertTrue(error.isEmpty(), error);
+        Field notes = parser.result().getObjectList().stream()
+                .filter(Field.class::isInstance)
+                .map(Field.class::cast)
+                .filter(field -> "Notes".equals(field.getFieldName()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals("Compiled 128 classes in 14.2 s\nPackaged summary_report.hpi (212 KB)", notes.getCdata());
+    }
+
+    @Test
+    void textDeliveredInSeveralChunksIsJoined() throws Exception {
+        ParserXml.Analyse handler = new ParserXml.Analyse();
+        handler.startElement("", "", "section", new AttributesImpl());
+        handler.startElement("", "", "field", new AttributesImpl());
+        handler.characters("a".toCharArray(), 0, 1);
+        handler.characters(" ".toCharArray(), 0, 1);
+        handler.characters("b".toCharArray(), 0, 1);
+        handler.endElement("", "", "field");
+        handler.endElement("", "", "section");
+        assertEquals("a b", ((Field) handler.getSection().getObjectList().get(0)).getCdata());
     }
 }

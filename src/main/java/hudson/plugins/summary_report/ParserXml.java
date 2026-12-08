@@ -123,6 +123,8 @@ public class ParserXml {
         private Tr tmpTr;
         private Td tmpTd;
         private Accordion tmpAccordion;
+        private final StringBuilder tmpText = new StringBuilder();
+        private final StringBuilder pendingSpace = new StringBuilder();
 
         /**
          * FLAGS
@@ -148,17 +150,30 @@ public class ParserXml {
         @Override
         public void characters(final char[] ch, final int start, final int length) throws SAXException {
 
-            final String lecture = new String(ch, start, length);
-
-            // if the string doesn't contain only empty charaters
-            if (!lecture.matches("^\\s*$")) {
-                if (fField && length > 1) {
-                    tmpField.setCdata(lecture);
-                }
-                if (fTd && length > 1) {
-                    tmpTd.setCdata(lecture);
+            // SAX may deliver one text node in several chunks: collect them, the text is used in endElement
+            if (fField || fTd) {
+                if (new String(ch, start, length).isBlank()) {
+                    // kept only if real text follows, and never before the first real text
+                    if (tmpText.length() > 0) {
+                        pendingSpace.append(ch, start, length);
+                    }
+                } else {
+                    tmpText.append(pendingSpace).append(ch, start, length);
+                    pendingSpace.setLength(0);
                 }
             }
+        }
+
+        /**
+         * Return the text collected for the current field or cell and reset the buffers.
+         *
+         * @return the text, or {@code null} if no chunk contained anything but empty characters
+         */
+        private String collectedText() {
+            final String lecture = tmpText.toString();
+            tmpText.setLength(0);
+            pendingSpace.setLength(0);
+            return lecture.isEmpty() ? null : lecture;
         }
 
         Section getSection() {
@@ -167,6 +182,18 @@ public class ParserXml {
 
         @Override
         public void endElement(final String uri, final String localName, final String qName) throws SAXException {
+
+            if (qName.equals("field") && fField) {
+                final String lecture = collectedText();
+                if (lecture != null) {
+                    tmpField.setCdata(lecture);
+                }
+            } else if (qName.equals("td") && fTd) {
+                final String lecture = collectedText();
+                if (lecture != null) {
+                    tmpTd.setCdata(lecture);
+                }
+            }
 
             if (qName.equals("section") && fSection) {
                 fSection = false;
@@ -229,6 +256,7 @@ public class ParserXml {
                 tmpAccordion.setAccordionName(attributes.getValue("name"));
             } else if (qName.equals("field")) {
                 fField = true;
+                tmpText.setLength(0);
                 tmpField = new Field();
                 tmpField.setFieldName(attributes.getValue("name"));
                 tmpField.setFieldValue(attributes.getValue("value"));
@@ -244,6 +272,7 @@ public class ParserXml {
                 tmpTr = new Tr();
             } else if (qName.equals("td")) {
                 fTd = true;
+                tmpText.setLength(0);
                 tmpTd = new Td();
                 tmpTd.setTdValue(attributes.getValue("value"));
                 tmpTd.setBgColor(attributes.getValue("bgcolor"));
