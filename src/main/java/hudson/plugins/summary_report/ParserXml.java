@@ -226,10 +226,16 @@ public class ParserXml {
                 section.addObject(tmpTable);
             } else if (qName.equals("tr") && fTr) {
                 fTr = false;
-                tmpTable.addTr(tmpTr);
+                // a row outside a table is dropped, like an unknown element
+                if (fTable) {
+                    tmpTable.addTr(tmpTr);
+                }
             } else if (qName.equals("td") && fTd) {
                 fTd = false;
-                tmpTr.addTd(tmpTd);
+                // a cell outside a row is dropped, like an unknown element
+                if (fTr) {
+                    tmpTr.addTd(tmpTd);
+                }
             }
         }
 
