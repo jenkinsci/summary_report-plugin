@@ -28,6 +28,7 @@ Your build writes one or more small XML files. The plugin turns them into fields
   - [Accordion](#accordion)
   - [Allowed attribute values](#allowed-attribute-values)
   - [Complete example](#complete-example)
+- [JSON reports](#json-reports)
 - [Security](#security)
 - [Contributing](#contributing)
 - [Maintainers](#maintainers)
@@ -259,6 +260,53 @@ Reports are produced by builds, so the plugin only accepts safe values. A value 
 
 [`docs/examples/summary-report.xml`](docs/examples/summary-report.xml) uses every element and produces the
 screenshots on this page.
+
+## JSON reports
+
+A report can also be a JSON file. A file whose name ends in `.json`, in any case (`.JSON` too), is read as JSON
+and gives the same summary as the XML report with the same content.
+
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/jenkinsci/summary_report-plugin/master/docs/schema/summary-report.schema.json",
+  "section": {
+    "name": "Build Summary",
+    "content": [
+      { "type": "field", "name": "Build status", "value": "All targets succeeded", "detailcolor": "green" },
+      {
+        "type": "table",
+        "sorttable": "yes",
+        "rows": [
+          [ { "value": "Module", "fontattribute": "bold" }, { "value": "Tests", "fontattribute": "bold" } ],
+          [ { "value": "core" }, { "value": 412, "align": "center" } ]
+        ]
+      },
+      { "type": "tabs", "tabs": [ { "name": "Performance", "content": [ { "type": "field", "name": "Average", "value": "182 ms" } ] } ] },
+      { "type": "accordion", "name": "Environment details", "content": [ { "type": "field", "name": "JDK", "value": "Temurin 21.0.5" } ] }
+    ]
+  }
+}
+```
+
+- The file is an object with one `section`. Its `content` is a list, shown in order. Each entry has a `type`:
+  `field`, `table`, `tabs` or `accordion`.
+- The keys are the XML attributes of the same name. The text of a field or of a cell is given as `text`.
+  A table needs `rows` (a list of rows, each a list of cells) and tabs need `tabs`.
+- A value is a string, a number or a boolean. `null` is not accepted.
+- The format is described by a JSON Schema (draft-07):
+  [`docs/schema/summary-report.schema.json`](docs/schema/summary-report.schema.json). The optional `$schema` key
+  at the top lets an editor check and complete the file. The plugin does not read it.
+- [`docs/examples/summary-report.json`](docs/examples/summary-report.json) is the complete example in JSON.
+
+JSON reports are checked more strictly than XML reports:
+
+- An unknown key is an **error**, and so is a key that is used twice. The file is not shown; the summary shows
+  **Parsing File Error** with the reason, and the line and column where there is one (not for a file that is
+  over one of the limits below, empty or unreadable).
+- A file can be at most **1 MiB**, and objects and lists can be nested at most **16** levels deep
+  (a valid report needs fewer). A file can have at most **250,000** JSON tokens (every key, value, `{`, `}`,
+  `[` and `]` is one token), and a number can have at most **100** digits.
+- A file can match the schema and still be refused by these limits: the schema cannot express them.
 
 ## Security
 
