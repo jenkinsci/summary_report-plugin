@@ -33,10 +33,17 @@ import hudson.model.AbstractBuild;
 import hudson.model.BuildListener;
 import hudson.model.FreeStyleBuild;
 import hudson.model.FreeStyleProject;
+import hudson.model.ParametersAction;
+import hudson.model.ParametersDefinitionProperty;
+import hudson.model.StringParameterDefinition;
+import hudson.model.StringParameterValue;
 import hudson.plugins.summary_report.report.Field;
 import hudson.plugins.summary_report.report.Section;
 import hudson.tasks.ArtifactArchiver;
+import java.io.File;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.List;
 import org.htmlunit.html.DomElement;
 import org.htmlunit.html.HtmlAnchor;
@@ -514,6 +521,69 @@ class ACIPluginPublisherTest {
             DomElement details = wc.getPage(build).getFirstByXPath("//details[@data-summary-report-key]");
             assertEquals("accordion:team/demo:r.xml:0", details.getAttribute("data-summary-report-key"));
         }
+    }
+
+    private static String section(String name) {
+        return "<section name=\"" + name + "\"><field name=\"f\" value=\"v\"/></section>";
+    }
+
+    /**
+     * A job with a {@code REPORT} parameter that archives {@code wanted.xml} and {@code other.xml}, and
+     * also writes {@code outside.xml} next to (not inside) the archived artifacts.
+     */
+    private FreeStyleBuild buildWithPattern(String name, String pattern, String parameterValue) throws Exception {
+        FreeStyleProject project = j.createFreeStyleProject(name);
+        project.addProperty(new ParametersDefinitionProperty(new StringParameterDefinition("REPORT", "other")));
+        project.getBuildersList().add(new TestBuilder() {
+            @Override
+            public boolean perform(AbstractBuild<?, ?> build, Launcher launcher, BuildListener listener)
+                    throws InterruptedException, java.io.IOException {
+                build.getWorkspace().child("wanted.xml").write(section("Wanted"), StandardCharsets.UTF_8.name());
+                build.getWorkspace().child("other.xml").write(section("Other"), StandardCharsets.UTF_8.name());
+                Files.writeString(new File(build.getRootDir(), "outside.xml").toPath(), section("Outside"));
+                return true;
+            }
+        });
+        project.getPublishersList().add(new ArtifactArchiver("*.xml", "", true));
+        project.getPublishersList().add(new ACIPluginPublisher(pattern, true));
+        return j.assertBuildStatusSuccess(
+                project.scheduleBuild2(0, new ParametersAction(new StringParameterValue("REPORT", parameterValue))));
+    }
+
+    private static List<String> sectionNames(FreeStyleBuild build) {
+        List<String> names = new ArrayList<>();
+        for (Section s : build.getAction(ACIPluginBuildAction.class).getReport().getSection()) {
+            names.add(s.getSectionName());
+        }
+        return names;
+    }
+
+    @Test
+    void parameterInPatternIsExpanded() throws Exception {
+        FreeStyleBuild build = buildWithPattern("expand", "${REPORT}.xml", "wanted");
+        assertEquals(List.of("Wanted"), sectionNames(build));
+        assertTrue(build.getAction(ACIPluginBuildAction.class).getFileError().isEmpty());
+        // the configuration keeps the pattern as it was entered
+        assertEquals(
+                "${REPORT}.xml",
+                build.getParent()
+                        .getPublishersList()
+                        .get(ACIPluginPublisher.class)
+                        .getName());
+    }
+
+    @Test
+    void patternWithoutVariablesIsUsedAsIs() throws Exception {
+        FreeStyleBuild build = buildWithPattern("literal", "wanted.xml", "other");
+        assertEquals(List.of("Wanted"), sectionNames(build));
+    }
+
+    @Test
+    void expandedPatternCannotLeaveTheArchivedArtifacts() throws Exception {
+        FreeStyleBuild build = buildWithPattern("escape", "${REPORT}.xml", "../outside");
+        assertTrue(new File(build.getRootDir(), "outside.xml").isFile());
+        assertEquals(List.of(), sectionNames(build));
+        assertTrue(build.getAction(ACIPluginBuildAction.class).getFileError().isEmpty());
     }
 
     @Test
