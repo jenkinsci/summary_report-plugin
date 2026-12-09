@@ -3,7 +3,6 @@
 [![Jenkins Plugin](https://img.shields.io/jenkins/plugin/v/summary_report.svg)](https://plugins.jenkins.io/summary_report/)
 [![Jenkins Plugin Installs](https://img.shields.io/jenkins/plugin/i/summary_report.svg?color=blue)](https://plugins.jenkins.io/summary_report/)
 [![Build Status](https://ci.jenkins.io/buildStatus/icon?job=Plugins%2Fsummary_report-plugin%2Fmaster)](https://ci.jenkins.io/job/Plugins/job/summary_report-plugin/job/master/)
-[![GitHub release](https://img.shields.io/github/release/jenkinsci/summary_report-plugin.svg?label=changelog)](https://github.com/jenkinsci/summary_report-plugin/releases/latest)
 [![GitHub license](https://img.shields.io/github/license/jenkinsci/summary_report-plugin.svg)](LICENSE)
 
 <a href="https://jenkins.io">
