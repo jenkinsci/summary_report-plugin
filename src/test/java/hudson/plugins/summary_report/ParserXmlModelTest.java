@@ -301,4 +301,38 @@ class ParserXmlModelTest {
         assertEquals(1, tab.getObjectList().size());
         assertField(tab.getObjectList().get(0), "inner", "inside the tab");
     }
+
+    @Test
+    void textAfterAFieldNestedInAFieldGoesToTheOpenCell() throws Exception {
+        Section section = parse("<section><table><tr><td value=\"cell\">"
+                + "<field name=\"f\"><field name=\"g\"/>xyz</field>"
+                + "</td></tr></table></section>");
+
+        // the inner field replaces the outer one and is attached when it ends, which is before the table ends
+        assertEquals(2, section.getObjectList().size());
+        assertField(section.getObjectList().get(0), "g", null);
+
+        // the end of the inner field also closed the outer one, so the text that follows is read by the cell
+        Table table = assertInstanceOf(Table.class, section.getObjectList().get(1));
+        assertEquals(1, table.getTrList().size());
+        Td cell = cells(table, 0, 1).get(0);
+        assertEquals("cell", cell.getTdValue());
+        assertEquals("xyz", cell.getCdata());
+    }
+
+    @Test
+    void textAfterACellNestedInACellGoesToTheOpenField() throws Exception {
+        Section section = parse("<section><field name=\"f\"><table><tr>"
+                + "<td value=\"a\"><td value=\"b\"/>xyz</td>"
+                + "</tr></table></field></section>");
+
+        // the table ends before the field; the inner cell replaced the outer one and has no text
+        assertEquals(2, section.getObjectList().size());
+        Table table = assertInstanceOf(Table.class, section.getObjectList().get(0));
+        assertEquals(1, table.getTrList().size());
+        assertCell(cells(table, 0, 1).get(0), "b", null, null, null);
+
+        // the end of the inner cell also closed the outer one, so the text that follows is read by the field
+        assertField(section.getObjectList().get(1), "f", null, null, null, null, "xyz");
+    }
 }

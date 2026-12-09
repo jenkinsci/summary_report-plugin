@@ -24,14 +24,7 @@
 
 package hudson.plugins.summary_report;
 
-import hudson.plugins.summary_report.report.Accordion;
-import hudson.plugins.summary_report.report.Field;
 import hudson.plugins.summary_report.report.Section;
-import hudson.plugins.summary_report.report.Tab;
-import hudson.plugins.summary_report.report.Table;
-import hudson.plugins.summary_report.report.Tabs;
-import hudson.plugins.summary_report.report.Td;
-import hudson.plugins.summary_report.report.Tr;
 import java.io.File;
 import java.io.IOException;
 import javax.xml.XMLConstants;
@@ -115,43 +108,22 @@ public class ParserXml {
      */
     static class Analyse extends DefaultHandler {
 
-        private Section section;
-        private Tabs tmpTabs;
-        private Tab tmpTab;
-        private Field tmpField;
-        private Table tmpTable;
-        private Tr tmpTr;
-        private Td tmpTd;
-        private Accordion tmpAccordion;
+        private final SectionBuilder builder = new SectionBuilder();
         private final StringBuilder tmpText = new StringBuilder();
         private final StringBuilder pendingSpace = new StringBuilder();
-
-        /**
-         * FLAGS
-         */
-        private boolean fSection = false;
-
-        private boolean fTabs = false;
-        private boolean fTab = false;
-        private boolean fField = false;
-        private boolean fTable = false;
-        private boolean fTr = false;
-        private boolean fTd = false;
-        private boolean fAccordion = false;
 
         /**
          * Main entry point.
          */
         public Analyse() {
             super();
-            section = new Section();
         }
 
         @Override
         public void characters(final char[] ch, final int start, final int length) throws SAXException {
 
             // SAX may deliver one text node in several chunks: collect them, the text is used in endElement
-            if (fField || fTd) {
+            if (builder.expectsText()) {
                 if (new String(ch, start, length).isBlank()) {
                     // kept only if real text follows, and never before the first real text
                     if (tmpText.length() > 0) {
@@ -177,65 +149,44 @@ public class ParserXml {
         }
 
         Section getSection() {
-            return section;
+            return builder.build();
         }
 
         @Override
         public void endElement(final String uri, final String localName, final String qName) throws SAXException {
-
-            if (qName.equals("field") && fField) {
-                final String lecture = collectedText();
-                if (lecture != null) {
-                    tmpField.setCdata(lecture);
-                }
-            } else if (qName.equals("td") && fTd) {
-                final String lecture = collectedText();
-                if (lecture != null) {
-                    tmpTd.setCdata(lecture);
-                }
-            }
-
-            if (qName.equals("section") && fSection) {
-                fSection = false;
-            } else if (qName.equals("accordion") && fAccordion) {
-                fAccordion = false;
-                section.addObject(tmpAccordion);
-            } else if (qName.equals("field") && fAccordion && fField) {
-                fField = false;
-                tmpAccordion.addObject(tmpField);
-            } else if (qName.equals("table") && fAccordion && fTable) {
-                fTable = false;
-                tmpAccordion.addObject(tmpTable);
-            } else if (qName.equals("tabs") && fTabs) {
-                fTabs = false;
-                section.addObject(tmpTabs);
-            } else if (qName.equals("tab") && fTabs && fTab) {
-                fTab = false;
-                tmpTabs.addTab(tmpTab);
-            } else if (qName.equals("field") && fTabs && fTab && fField) {
-                fField = false;
-                tmpTab.addObject(tmpField);
-            } else if (qName.equals("table") && fTabs && fTab && fTable) {
-                fTable = false;
-                tmpTab.addObject(tmpTable);
-            } else if (qName.equals("field") && fField) {
-                fField = false;
-                section.addObject(tmpField);
-            } else if (qName.equals("table") && fTable) {
-                fTable = false;
-                section.addObject(tmpTable);
-            } else if (qName.equals("tr") && fTr) {
-                fTr = false;
-                // a row outside a table is dropped, like an unknown element
-                if (fTable) {
-                    tmpTable.addTr(tmpTr);
-                }
-            } else if (qName.equals("td") && fTd) {
-                fTd = false;
-                // a cell outside a row is dropped, like an unknown element
-                if (fTr) {
-                    tmpTr.addTd(tmpTd);
-                }
+            switch (qName) {
+                case "section":
+                    builder.endSection();
+                    break;
+                case "tabs":
+                    builder.endTabs();
+                    break;
+                case "tab":
+                    builder.endTab();
+                    break;
+                case "accordion":
+                    builder.endAccordion();
+                    break;
+                case "field":
+                    // without an open field the collected text is left for the open cell
+                    if (builder.fieldOpen()) {
+                        builder.endField(collectedText());
+                    }
+                    break;
+                case "table":
+                    builder.endTable();
+                    break;
+                case "tr":
+                    builder.endRow();
+                    break;
+                case "td":
+                    // without an open cell the collected text is left for the open field
+                    if (builder.cellOpen()) {
+                        builder.endCell(collectedText());
+                    }
+                    break;
+                default:
+                    break;
             }
         }
 
@@ -243,51 +194,52 @@ public class ParserXml {
         public void startElement(
                 final String uri, final String localName, final String qName, final Attributes attributes)
                 throws SAXException {
-            if (qName.equals("section")) {
-                fSection = true;
-                section.setSectionName(attributes.getValue("name"));
-                section.setLine(attributes.getValue("line"));
-                section.setColumn(attributes.getValue("column"));
-                section.setFontColor(attributes.getValue("fontcolor"));
-            } else if (qName.equals("tabs")) {
-                fTabs = true;
-                tmpTabs = new Tabs();
-            } else if (qName.equals("tab")) {
-                fTab = true;
-                tmpTab = new Tab();
-                tmpTab.setTabName(attributes.getValue("name"));
-            } else if (qName.equals("accordion")) {
-                fAccordion = true;
-                tmpAccordion = new Accordion();
-                tmpAccordion.setAccordionName(attributes.getValue("name"));
-            } else if (qName.equals("field")) {
-                fField = true;
-                tmpText.setLength(0);
-                tmpField = new Field();
-                tmpField.setFieldName(attributes.getValue("name"));
-                tmpField.setFieldValue(attributes.getValue("value"));
-                tmpField.setHref(attributes.getValue("href"));
-                tmpField.setTitleColor(attributes.getValue("titlecolor"));
-                tmpField.setDetailColor(attributes.getValue("detailcolor"));
-            } else if (qName.equals("table")) {
-                fTable = true;
-                tmpTable = new Table();
-                tmpTable.setSorttable(attributes.getValue("sorttable"));
-            } else if (qName.equals("tr")) {
-                fTr = true;
-                tmpTr = new Tr();
-            } else if (qName.equals("td")) {
-                fTd = true;
-                tmpText.setLength(0);
-                tmpTd = new Td();
-                tmpTd.setTdValue(attributes.getValue("value"));
-                tmpTd.setBgColor(attributes.getValue("bgcolor"));
-                tmpTd.setFontColor(attributes.getValue("fontcolor"));
-                tmpTd.setFontAttribute(attributes.getValue("fontattribute"));
-                tmpTd.setTitle(attributes.getValue("title"));
-                tmpTd.setHref(attributes.getValue("href"));
-                tmpTd.setAlign(attributes.getValue("align"));
-                tmpTd.setWidth(attributes.getValue("width"));
+            switch (qName) {
+                case "section":
+                    builder.startSection(
+                            attributes.getValue("name"),
+                            attributes.getValue("line"),
+                            attributes.getValue("column"),
+                            attributes.getValue("fontcolor"));
+                    break;
+                case "tabs":
+                    builder.startTabs();
+                    break;
+                case "tab":
+                    builder.startTab(attributes.getValue("name"));
+                    break;
+                case "accordion":
+                    builder.startAccordion(attributes.getValue("name"));
+                    break;
+                case "field":
+                    tmpText.setLength(0);
+                    builder.startField(
+                            attributes.getValue("name"),
+                            attributes.getValue("value"),
+                            attributes.getValue("href"),
+                            attributes.getValue("titlecolor"),
+                            attributes.getValue("detailcolor"));
+                    break;
+                case "table":
+                    builder.startTable(attributes.getValue("sorttable"));
+                    break;
+                case "tr":
+                    builder.startRow();
+                    break;
+                case "td":
+                    tmpText.setLength(0);
+                    builder.startCell(
+                            attributes.getValue("value"),
+                            attributes.getValue("bgcolor"),
+                            attributes.getValue("fontcolor"),
+                            attributes.getValue("fontattribute"),
+                            attributes.getValue("title"),
+                            attributes.getValue("href"),
+                            attributes.getValue("align"),
+                            attributes.getValue("width"));
+                    break;
+                default:
+                    break;
             }
         }
     }
