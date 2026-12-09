@@ -38,6 +38,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import javax.xml.parsers.ParserConfigurationException;
 import jenkins.tasks.SimpleBuildStep;
 import org.kohsuke.stapler.StaplerProxy;
@@ -106,8 +107,9 @@ public class ACIPluginBuildAction implements Action, Serializable, StaplerProxy,
     }
 
     /**
-     * Parse report files and append them to this summary. Files that were already published
-     * for this build are skipped, so several publish calls (e.g. one per Pipeline stage) never
+     * Parse report files and append them to this summary. A file whose name ends with {@code .json}, in any
+     * case, is read by {@link ParserJson}; every other file is read by {@link ParserXml}. Files that were
+     * already published for this build are skipped, so several publish calls (e.g. one per Pipeline stage) never
      * show a report twice.
      *
      * @param files the report files, relative to the artifacts directory
@@ -129,10 +131,19 @@ public class ACIPluginBuildAction implements Action, Serializable, StaplerProxy,
             publishedFiles.add(key);
 
             String path = build.getArtifactsDir().getAbsolutePath() + File.separatorChar + currentReport;
-            ParserXml parseur = new ParserXml(path);
-            String resParse = parseur.parse();
+            // a file that ends with .json is read as JSON; any other file is read as XML, as before
+            final String resParse;
+            final Section section;
+            if (key.toLowerCase(Locale.ROOT).endsWith(".json")) {
+                ParserJson parseur = new ParserJson(path);
+                resParse = parseur.parse();
+                section = parseur.result();
+            } else {
+                ParserXml parseur = new ParserXml(path);
+                resParse = parseur.parse();
+                section = parseur.result();
+            }
             if (resParse.equals("")) {
-                Section section = parseur.result();
                 section.setFileName(key);
                 this.report.addSection(section);
             } else {

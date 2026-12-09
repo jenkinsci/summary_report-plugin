@@ -72,6 +72,26 @@ class ACIPluginPublisherTest {
         return j.buildAndAssertSuccess(project);
     }
 
+    /** Build once with the given files, archived and published whatever their names are. */
+    private FreeStyleBuild buildWithFiles(String name, String... namesAndContents) throws Exception {
+        FreeStyleProject project = j.createFreeStyleProject(name);
+        project.getBuildersList().add(new TestBuilder() {
+            @Override
+            public boolean perform(AbstractBuild<?, ?> build, Launcher launcher, BuildListener listener)
+                    throws InterruptedException, java.io.IOException {
+                for (int i = 0; i < namesAndContents.length; i += 2) {
+                    build.getWorkspace()
+                            .child(namesAndContents[i])
+                            .write(namesAndContents[i + 1], StandardCharsets.UTF_8.name());
+                }
+                return true;
+            }
+        });
+        project.getPublishersList().add(new ArtifactArchiver("*", "", true));
+        project.getPublishersList().add(new ACIPluginPublisher("*", true));
+        return j.buildAndAssertSuccess(project);
+    }
+
     @Test
     void reportIsParsedAndStored() throws Exception {
         FreeStyleBuild build = buildWithReport(
@@ -110,6 +130,115 @@ class ACIPluginPublisherTest {
         try (JenkinsRule.WebClient wc = j.createWebClient()) {
             String text = wc.getPage(build).asNormalizedText();
             assertTrue(text.contains("Parsing File Error"), text);
+        }
+    }
+
+    private static final String SIMPLE_JSON = "{\"section\":{\"name\":\"JsonSection\",\"content\":["
+            + "{\"type\":\"field\",\"name\":\"Field1\",\"value\":\"Field1 succeeded\"}]}}";
+
+    private static final String SIMPLE_XML = "<section name=\"XmlSection\"><field name=\"f\" value=\"v\"/></section>";
+
+    @Test
+    void jsonReportIsParsedRenderedAndStored() throws Exception {
+        FreeStyleBuild build = buildWithFiles("json", "report.json", SIMPLE_JSON);
+
+        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        assertNotNull(action);
+        assertTrue(action.getFileError().isEmpty(), action.getFileError().toString());
+        List<Section> sections = action.getReport().getSection();
+        assertEquals(1, sections.size());
+        assertEquals("JsonSection", sections.get(0).getSectionName());
+        assertEquals("report.json", sections.get(0).getFileName());
+        Field field = (Field) sections.get(0).getObjectList().get(0);
+        assertEquals("Field1", field.getFieldName());
+        assertEquals("Field1 succeeded", field.getFieldValue());
+
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            String text = wc.getPage(build).asNormalizedText();
+            assertTrue(text.contains("JsonSection"), text);
+            assertTrue(text.contains("Field1 succeeded"), text);
+            assertFalse(text.contains("Parsing File Error"), text);
+        }
+
+        // the report survives a reload from disk (build.xml)
+        build.reload();
+        assertEquals(
+                "JsonSection",
+                build.getAction(ACIPluginBuildAction.class)
+                        .getReport()
+                        .getSection()
+                        .get(0)
+                        .getSectionName());
+    }
+
+    @Test
+    void invalidJsonReportIsShownAsError() throws Exception {
+        // well-formed JSON, but not a report: only the JSON reader refuses an unknown key
+        FreeStyleBuild build = buildWithFiles("brokenjson", "report.json", "{\"section\":{\"colour\":\"red\"}}");
+        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        assertTrue(action.getReport().getSection().isEmpty());
+        assertEquals(1, action.getFileError().size());
+        assertEquals("1/artifact/report.json", action.getFileError().get(0).get(3));
+        assertEquals("artifact/report.json", action.getFileError().get(0).get(4));
+        String cause = action.getFileError().get(0).get(5);
+        assertTrue(cause.startsWith("Cause : section: unknown key \"colour\"."), cause);
+
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            HtmlPage page = wc.getPage(build);
+            String text = page.asNormalizedText();
+            assertTrue(text.contains("Parsing File Error"), text);
+            assertTrue(text.contains("unknown key \"colour\""), text);
+            assertNotNull(page.getAnchorByHref("artifact/report.json"));
+        }
+    }
+
+    @Test
+    void upperCaseJsonExtensionIsReadAsJson() throws Exception {
+        FreeStyleBuild build = buildWithFiles("uppercase", "REPORT.JSON", SIMPLE_JSON);
+        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        assertTrue(action.getFileError().isEmpty(), action.getFileError().toString());
+        assertEquals(1, action.getReport().getSection().size());
+        assertEquals("JsonSection", action.getReport().getSection().get(0).getSectionName());
+    }
+
+    @Test
+    void otherExtensionsAreStillReadAsXml() throws Exception {
+        // XML is read whatever the file is called; JSON only from a file that ends with .json
+        FreeStyleBuild build =
+                buildWithFiles("otherext", "report.txt", SIMPLE_XML, "noext", SIMPLE_XML, "report.json5", SIMPLE_JSON);
+        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+
+        List<Section> sections = action.getReport().getSection();
+        assertEquals(2, sections.size());
+        assertEquals("noext", sections.get(0).getFileName());
+        assertEquals("XmlSection", sections.get(0).getSectionName());
+        assertEquals("report.txt", sections.get(1).getFileName());
+        assertEquals("XmlSection", sections.get(1).getSectionName());
+
+        assertEquals(1, action.getFileError().size());
+        assertEquals("artifact/report.json5", action.getFileError().get(0).get(4));
+        String cause = action.getFileError().get(0).get(5);
+        assertTrue(cause.contains("SAXParseException"), cause);
+    }
+
+    @Test
+    void xmlAndJsonReportsInOneBuildGiveTwoSections() throws Exception {
+        FreeStyleBuild build = buildWithFiles("both", "report.xml", SIMPLE_XML, "report.json", SIMPLE_JSON);
+        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        assertTrue(action.getFileError().isEmpty(), action.getFileError().toString());
+
+        // files are read in the order of their names
+        List<Section> sections = action.getReport().getSection();
+        assertEquals(2, sections.size());
+        assertEquals("report.json", sections.get(0).getFileName());
+        assertEquals("JsonSection", sections.get(0).getSectionName());
+        assertEquals("report.xml", sections.get(1).getFileName());
+        assertEquals("XmlSection", sections.get(1).getSectionName());
+
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            String text = wc.getPage(build).asNormalizedText();
+            assertTrue(text.contains("JsonSection"), text);
+            assertTrue(text.contains("XmlSection"), text);
         }
     }
 
@@ -168,6 +297,90 @@ class ACIPluginPublisherTest {
             assertNoUnsafeMarkup(projectPage);
             // relative links on the project page point into the build
             assertNotNull(projectPage.getAnchorByHref("1/artifact/report.xml"));
+            assertNotNull(projectPage.getAnchorByHref("https://www.jenkins.io/"));
+        }
+    }
+
+    /** The same content as {@link #MALICIOUS_REPORT}, with a link to report.json. */
+    private static final String MALICIOUS_JSON_REPORT = """
+            {
+              "section": {
+                "name": "<img src=x onerror=alert(1)>",
+                "fontcolor": "red;background:url(https://evil.example/s)",
+                "content": [
+                  {
+                    "type": "field",
+                    "name": "f",
+                    "value": "click",
+                    "href": "javascript:alert('field')",
+                    "titlecolor": "red",
+                    "detailcolor": "blue\\" onmouseover=\\"alert(1)"
+                  },
+                  { "type": "field", "name": "rel", "value": "relative", "href": "artifact/report.json" },
+                  {
+                    "type": "table",
+                    "sorttable": "yes",
+                    "rows": [
+                      [ { "value": "h1" }, { "value": "h2" } ],
+                      [
+                        {
+                          "value": "cell",
+                          "href": " JaVaScRiPt:alert('td')",
+                          "bgcolor": "#ff0000",
+                          "fontcolor": "expression(alert(1))",
+                          "width": "100;position:fixed",
+                          "align": "left"
+                        },
+                        { "value": "ok", "href": "https://www.jenkins.io/" }
+                      ]
+                    ]
+                  },
+                  {
+                    "type": "accordion",
+                    "name": "acc",
+                    "content": [
+                      { "type": "field", "name": "af", "value": "accordion link", "href": "data:text/html,x" }
+                    ]
+                  },
+                  {
+                    "type": "tabs",
+                    "tabs": [
+                      {
+                        "name": "<script>alert(1)</script>",
+                        "content": [ { "type": "field", "name": "tf", "value": "tab link", "href": "vbscript:x" } ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+            """;
+
+    @Test
+    void maliciousJsonReportIsRenderedSafely() throws Exception {
+        FreeStyleBuild build = buildWithFiles("x'ss json job", "report.json", MALICIOUS_JSON_REPORT);
+        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        assertTrue(action.getFileError().isEmpty(), action.getFileError().toString());
+        // the values reach the model as they are written; they are made safe when they are rendered
+        Section section = action.getReport().getSection().get(0);
+        assertEquals("<img src=x onerror=alert(1)>", section.getSectionName());
+        assertEquals(
+                "blue\" onmouseover=\"alert(1)",
+                ((Field) section.getObjectList().get(0)).getDetailColor());
+
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            // fails on any JavaScript error, so this also checks summary_report.js
+            HtmlPage buildPage = wc.getPage(build);
+            assertTrue(buildPage.asNormalizedText().contains("<img src=x onerror=alert(1)>"));
+            assertNoUnsafeMarkup(buildPage);
+            assertNotNull(buildPage.getAnchorByHref("artifact/report.json"));
+            assertNotNull(buildPage.getAnchorByHref("https://www.jenkins.io/"));
+
+            HtmlPage projectPage = wc.getPage(build.getParent());
+            assertTrue(projectPage.asNormalizedText().contains("Result of build #1"));
+            assertNoUnsafeMarkup(projectPage);
+            // relative links on the project page point into the build
+            assertNotNull(projectPage.getAnchorByHref("1/artifact/report.json"));
             assertNotNull(projectPage.getAnchorByHref("https://www.jenkins.io/"));
         }
     }
