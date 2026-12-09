@@ -212,6 +212,87 @@ class ParserXmlTest {
         assertEquals("Compiled 128 classes in 14.2 s\nPackaged summary_report.hpi (212 KB)", notes.getCdata());
     }
 
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "<section><tr><td value=\"v\"/></tr></section>",
+                "<section><tr/></section>",
+                "<section><table><td value=\"v\"/></table></section>"
+            })
+    void strayRowOrCellIsNotAnError(String xml) throws Exception {
+        ParserXml parser = parserFor(xml);
+        assertEquals("", parser.parse());
+        assertNotNull(parser.result());
+    }
+
+    @Test
+    void rowOutsideTableIsDropped() throws Exception {
+        ParserXml parser = parserFor("<section name=\"s\"><field name=\"f\" value=\"1\"/>"
+                + "<tr><td value=\"x\"/></tr><field name=\"g\" value=\"2\"/></section>");
+        assertEquals("", parser.parse());
+        assertEquals("s", parser.result().getSectionName());
+        assertEquals(2, parser.result().getObjectList().size());
+        assertEquals("1", ((Field) parser.result().getObjectList().get(0)).getFieldValue());
+        assertEquals("2", ((Field) parser.result().getObjectList().get(1)).getFieldValue());
+    }
+
+    @Test
+    void emptyRowOutsideTableIsDropped() throws Exception {
+        ParserXml parser = parserFor("<section name=\"s\"><field name=\"f\" value=\"1\"/><tr/></section>");
+        assertEquals("", parser.parse());
+        assertEquals(1, parser.result().getObjectList().size());
+        assertEquals("1", ((Field) parser.result().getObjectList().get(0)).getFieldValue());
+    }
+
+    @Test
+    void cellOutsideRowIsDropped() throws Exception {
+        ParserXml parser = parserFor("<section name=\"s\"><field name=\"f\" value=\"1\"/>"
+                + "<table><td value=\"x\"/><tr><td value=\"a\"/></tr></table></section>");
+        assertEquals("", parser.parse());
+        assertEquals(2, parser.result().getObjectList().size());
+        assertEquals("1", ((Field) parser.result().getObjectList().get(0)).getFieldValue());
+        Table table = (Table) parser.result().getObjectList().get(1);
+        assertEquals(1, table.getTrList().size());
+        assertEquals(1, table.getTrList().get(0).getTdList().size());
+        assertEquals("a", table.getTrList().get(0).getTdList().get(0).getTdValue());
+    }
+
+    @Test
+    void rowAfterClosedTableIsNotAddedToThatTable() throws Exception {
+        ParserXml parser = parserFor("<section name=\"s\"><table><tr><td value=\"a\"/></tr></table>"
+                + "<tr><td value=\"x\"/></tr></section>");
+        assertEquals("", parser.parse());
+        assertEquals(1, parser.result().getObjectList().size());
+        Table table = (Table) parser.result().getObjectList().get(0);
+        assertEquals(1, table.getTrList().size());
+        assertEquals("a", table.getTrList().get(0).getTdList().get(0).getTdValue());
+    }
+
+    @Test
+    void cellAfterClosedRowIsNotAddedToThatRow() throws Exception {
+        ParserXml parser =
+                parserFor("<section name=\"s\"><table><tr><td value=\"a\"/></tr><td value=\"x\"/></table></section>");
+        assertEquals("", parser.parse());
+        Table table = (Table) parser.result().getObjectList().get(0);
+        assertEquals(1, table.getTrList().size());
+        assertEquals(1, table.getTrList().get(0).getTdList().size());
+        assertEquals("a", table.getTrList().get(0).getTdList().get(0).getTdValue());
+    }
+
+    @Test
+    void normalTableKeepsItsRowsAndCells() throws Exception {
+        ParserXml parser = parserFor("<section name=\"s\"><table>" + TABLE_ROW + TABLE_ROW + "</table></section>");
+        assertEquals("", parser.parse());
+        assertEquals(1, parser.result().getObjectList().size());
+        Table table = (Table) parser.result().getObjectList().get(0);
+        assertEquals(2, table.getTrList().size());
+        for (Tr row : table.getTrList()) {
+            assertEquals(2, row.getTdList().size());
+            assertEquals("value1", row.getTdList().get(0).getTdValue());
+            assertEquals("value2", row.getTdList().get(1).getTdValue());
+        }
+    }
+
     @Test
     void textDeliveredInSeveralChunksIsJoined() throws Exception {
         ParserXml.Analyse handler = new ParserXml.Analyse();
