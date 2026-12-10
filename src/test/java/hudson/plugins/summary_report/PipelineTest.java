@@ -29,6 +29,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import hudson.model.ParametersAction;
+import hudson.model.ParametersDefinitionProperty;
+import hudson.model.StringParameterDefinition;
+import hudson.model.StringParameterValue;
 import hudson.plugins.summary_report.report.Section;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -141,6 +145,29 @@ class PipelineTest {
                         + "  }\n  post { always { summaryReport 'reports/*.xml' } }\n}");
         // sections are ordered by file name
         assertEquals(List.of("Test", "Build"), sectionNames(b));
+    }
+
+    @Test
+    void withEnvVariableInPatternIsExpanded() throws Exception {
+        WorkflowRun b = run(
+                "withenv",
+                "node {\n" + report("wanted.xml", "Wanted") + report("other.xml", "Other")
+                        // single quotes: Groovy leaves ${REPORT} alone, the plugin has to expand it
+                        + "withEnv(['REPORT=wanted']) { summaryReport '${REPORT}.xml' }\n}");
+        assertEquals(List.of("Wanted"), sectionNames(b));
+    }
+
+    @Test
+    void parameterInPatternIsExpanded() throws Exception {
+        WorkflowJob p = j.createProject(WorkflowJob.class, "parameter");
+        p.addProperty(new ParametersDefinitionProperty(new StringParameterDefinition("REPORT", "other")));
+        p.setDefinition(new CpsFlowDefinition(
+                "node {\n" + report("wanted.xml", "Wanted") + report("other.xml", "Other")
+                        + "summaryReport '${REPORT}.xml'\n}",
+                true));
+        WorkflowRun b = j.assertBuildStatusSuccess(
+                p.scheduleBuild2(0, new ParametersAction(new StringParameterValue("REPORT", "wanted"))));
+        assertEquals(List.of("Wanted"), sectionNames(b));
     }
 
     @Test
