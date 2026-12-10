@@ -25,6 +25,7 @@ package hudson.plugins.summary_report;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.AbortException;
+import hudson.EnvVars;
 import hudson.FilePath;
 import hudson.Launcher;
 import hudson.model.AbstractProject;
@@ -129,6 +130,8 @@ public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
      * 		Build on which to apply publication
      * @param workspacePath
      *      Unused
+     * @param env
+     *      Environment of the build, used to expand variables such as <code>${VAR}</code> in the pattern
      * @param launcher
      * 		Unused
      * @param listener
@@ -139,15 +142,23 @@ public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
      * 		In case of interuption
      */
     @SuppressFBWarnings(value = "DLS_DEAD_LOCAL_STORE", justification = "need to be fixed")
+    @Override
     public void perform(
-            final Run<?, ?> build, final FilePath workspacePath, final Launcher launcher, final TaskListener listener)
+            final Run<?, ?> build,
+            final FilePath workspacePath,
+            final EnvVars env,
+            final Launcher launcher,
+            final TaskListener listener)
             throws InterruptedException, IOException {
+
+        // The configured pattern is kept as entered; variables are only expanded for this build.
+        String pattern = env.expand(name);
 
         /**
          * Define if we must parse multiple file by searching for ','
          * in the name var.
          */
-        String[] files = name.split(",");
+        String[] files = pattern.split(",");
 
         ArrayList<String> filesToParse = new ArrayList<String>();
         for (int i = 0; i < files.length; i++) {
@@ -170,7 +181,7 @@ public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
         }
 
         if (filesToParse.isEmpty()) {
-            listener.getLogger().println("[Summary Display] No archived artifact matches '" + name + "'");
+            listener.getLogger().println("[Summary Display] No archived artifact matches '" + pattern + "'");
         }
 
         try {
