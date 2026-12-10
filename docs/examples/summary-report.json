@@ -1,0 +1,92 @@
+{
+  "section": {
+    "name": "Build Summary",
+    "fontcolor": "#1d4ed8",
+    "content": [
+      { "type": "field", "name": "Build status", "titlecolor": "black", "value": "All targets succeeded", "detailcolor": "green" },
+      { "type": "field", "name": "Test report", "value": "Open the archived report", "href": "artifact/report.xml" },
+      { "type": "field", "name": "Release notes", "value": "jenkins.io", "href": "https://www.jenkins.io/" },
+      {
+        "type": "field",
+        "name": "Notes",
+        "value": "Free text below comes from a CDATA block",
+        "text": "Compiled 128 classes in 14.2 s\nPackaged summary_report.hpi (212 KB)"
+      },
+      {
+        "type": "table",
+        "sorttable": "yes",
+        "rows": [
+          [
+            { "value": "Module", "fontattribute": "bold", "align": "left", "width": "200" },
+            { "value": "Tests", "fontattribute": "bold", "align": "center", "width": "100" },
+            { "value": "Coverage", "fontattribute": "bold", "align": "center", "width": "100" },
+            { "value": "Status", "fontattribute": "bold", "align": "center", "width": "100" }
+          ],
+          [
+            { "value": "core", "align": "left" },
+            { "value": "412", "align": "center" },
+            { "value": "82%", "align": "center" },
+            { "value": "PASSED", "bgcolor": "#dcfce7", "fontcolor": "#166534", "fontattribute": "bold", "align": "center", "title": "All tests passed" }
+          ],
+          [
+            { "value": "api", "align": "left" },
+            { "value": "137", "align": "center" },
+            { "value": "74%", "align": "center" },
+            { "value": "PASSED", "bgcolor": "#dcfce7", "fontcolor": "#166534", "fontattribute": "bold", "align": "center", "title": "All tests passed" }
+          ],
+          [
+            { "value": "ui", "align": "left" },
+            { "value": "58", "align": "center" },
+            { "value": "61%", "align": "center" },
+            { "value": "UNSTABLE", "bgcolor": "#fef9c3", "fontcolor": "#854d0e", "fontattribute": "bold", "align": "center", "title": "2 tests failed" }
+          ]
+        ]
+      },
+      {
+        "type": "tabs",
+        "tabs": [
+          {
+            "name": "Performance",
+            "content": [
+              { "type": "field", "name": "Average response time", "value": "182 ms", "detailcolor": "green" },
+              { "type": "field", "name": "95th percentile", "value": "420 ms", "detailcolor": "#b45309" },
+              {
+                "type": "table",
+                "rows": [
+                  [
+                    { "value": "Endpoint", "fontattribute": "bold" },
+                    { "value": "Requests/s", "fontattribute": "bold", "align": "right" }
+                  ],
+                  [
+                    { "value": "/api/items" },
+                    { "value": "1 250", "align": "right" }
+                  ],
+                  [
+                    { "value": "/api/search" },
+                    { "value": "640", "align": "right" }
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Static analysis",
+            "content": [
+              { "type": "field", "name": "Warnings", "value": "3 new, 12 fixed" },
+              { "type": "field", "name": "SpotBugs", "value": "0 issues", "detailcolor": "green" }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "accordion",
+        "name": "Environment details",
+        "content": [
+          { "type": "field", "name": "Agent", "value": "linux-amd64-07" },
+          { "type": "field", "name": "JDK", "value": "Temurin 21.0.5" },
+          { "type": "field", "name": "Maven", "value": "3.9.9" }
+        ]
+      }
+    ]
+  }
+}
