@@ -145,6 +145,9 @@ class ACIPluginPublisherTest {
 
     private static final String SIMPLE_XML = "<section name=\"XmlSection\"><field name=\"f\" value=\"v\"/></section>";
 
+    private static final String SIMPLE_YAML = "section:\n  name: YamlSection\n  content:\n"
+            + "    - type: field\n      name: Field1\n      value: Field1 succeeded\n";
+
     @Test
     void jsonReportIsParsedRenderedAndStored() throws Exception {
         FreeStyleBuild build = buildWithFiles("json", "report.json", SIMPLE_JSON);
@@ -226,6 +229,96 @@ class ACIPluginPublisherTest {
         assertEquals("artifact/report.json5", action.getFileError().get(0).get(4));
         String cause = action.getFileError().get(0).get(5);
         assertTrue(cause.contains("SAXParseException"), cause);
+    }
+
+    @Test
+    void yamlReportIsParsedRenderedAndStored() throws Exception {
+        FreeStyleBuild build = buildWithFiles("yaml", "report.yaml", SIMPLE_YAML);
+
+        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        assertNotNull(action);
+        assertTrue(action.getFileError().isEmpty(), action.getFileError().toString());
+        List<Section> sections = action.getReport().getSection();
+        assertEquals(1, sections.size());
+        assertEquals("YamlSection", sections.get(0).getSectionName());
+        assertEquals("report.yaml", sections.get(0).getFileName());
+        Field field = (Field) sections.get(0).getObjectList().get(0);
+        assertEquals("Field1", field.getFieldName());
+        assertEquals("Field1 succeeded", field.getFieldValue());
+
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            String text = wc.getPage(build).asNormalizedText();
+            assertTrue(text.contains("YamlSection"), text);
+            assertTrue(text.contains("Field1 succeeded"), text);
+            assertFalse(text.contains("Parsing File Error"), text);
+        }
+
+        // the report survives a reload from disk (build.xml)
+        build.reload();
+        assertEquals(
+                "YamlSection",
+                build.getAction(ACIPluginBuildAction.class)
+                        .getReport()
+                        .getSection()
+                        .get(0)
+                        .getSectionName());
+    }
+
+    @Test
+    void invalidYamlReportIsShownAsError() throws Exception {
+        // well-formed YAML, but not a report: only the YAML reader refuses an unknown key
+        FreeStyleBuild build = buildWithFiles("brokenyaml", "report.yml", "section:\n  colour: red\n");
+        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        assertTrue(action.getReport().getSection().isEmpty());
+        assertEquals(1, action.getFileError().size());
+        assertEquals("1/artifact/report.yml", action.getFileError().get(0).get(3));
+        assertEquals("artifact/report.yml", action.getFileError().get(0).get(4));
+        String cause = action.getFileError().get(0).get(5);
+        assertTrue(cause.startsWith("Cause : section: unknown key \"colour\"."), cause);
+
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            HtmlPage page = wc.getPage(build);
+            String text = page.asNormalizedText();
+            assertTrue(text.contains("Parsing File Error"), text);
+            assertTrue(text.contains("unknown key \"colour\""), text);
+            assertNotNull(page.getAnchorByHref("artifact/report.yml"));
+        }
+    }
+
+    @Test
+    void ymlAndYamlExtensionsInAnyCaseAreReadAsYaml() throws Exception {
+        // the last two are YAML in a file that is not called .yml or .yaml: they are read as XML, as before
+        FreeStyleBuild build = buildWithFiles(
+                "yamlnames",
+                "a.yml",
+                SIMPLE_YAML,
+                "b.yaml",
+                SIMPLE_YAML,
+                "C.YML",
+                SIMPLE_YAML,
+                "D.Yaml",
+                SIMPLE_YAML,
+                "e.yaml5",
+                SIMPLE_YAML,
+                "f.yml.txt",
+                SIMPLE_YAML);
+        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+
+        List<Section> sections = action.getReport().getSection();
+        assertEquals(4, sections.size(), action.getFileError().toString());
+        List<String> names = new ArrayList<>();
+        for (Section section : sections) {
+            assertEquals("YamlSection", section.getSectionName());
+            names.add(section.getFileName());
+        }
+        // files are read in the order of their names, capitals first
+        assertEquals(List.of("C.YML", "D.Yaml", "a.yml", "b.yaml"), names);
+
+        assertEquals(2, action.getFileError().size());
+        assertEquals("artifact/e.yaml5", action.getFileError().get(0).get(4));
+        assertTrue(action.getFileError().get(0).get(5).contains("SAXParseException"));
+        assertEquals("artifact/f.yml.txt", action.getFileError().get(1).get(4));
+        assertTrue(action.getFileError().get(1).get(5).contains("SAXParseException"));
     }
 
     @Test

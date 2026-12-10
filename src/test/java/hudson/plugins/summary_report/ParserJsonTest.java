@@ -171,7 +171,7 @@ class ParserJsonTest {
     }
 
     /** Every value of the model, one object per line, so that two models can be compared. */
-    private static String describe(Section section) {
+    static String describe(Section section) {
         StringBuilder out = new StringBuilder();
         out.append(String.join(
                 "|",
