@@ -630,6 +630,20 @@ class ParserJsonTest {
     }
 
     @Test
+    void numberUpToTheLengthLimitIsRead() throws Exception {
+        String number = "1".repeat(100);
+        Section section = parse(content("{'type':'field','value':" + number + "}"));
+
+        assertEquals(number, field(section.getObjectList().get(0)).getFieldValue());
+    }
+
+    @Test
+    void numberOverTheLengthLimitIsRefused() throws Exception {
+        String error = errorOf(content("{'type':'field','value':" + "1".repeat(101) + "}"));
+        assertTrue(error.contains("Number value length (101) exceeds the maximum allowed (100"), error);
+    }
+
+    @Test
     void missingFileIsAnError() {
         String error = errorOfFile(tmp.resolve("missing.json"));
         assertTrue(error.contains("missing.json"), error);

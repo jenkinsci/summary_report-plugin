@@ -1,0 +1,141 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/jenkinsci/summary_report-plugin/master/docs/schema/summary-report.schema.json",
+  "title": "Summary Display Plugin report",
+  "description": "A JSON report of the Jenkins Summary Display Plugin. A key that is not listed here is an error. Not expressed here, so a file can match this schema and still be refused: a file is at most 1 MiB, objects and arrays are nested at most 16 levels deep, a file has at most 250,000 JSON tokens, a number has at most 100 digits, and a key must not be repeated in an object.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Location of this schema, for editors. It is not used by the plugin.",
+      "type": "string"
+    },
+    "section": { "$ref": "#/definitions/section" }
+  },
+  "required": ["section"],
+  "additionalProperties": false,
+  "definitions": {
+    "attribute": {
+      "description": "A number or a boolean is shown as it is written.",
+      "type": ["string", "number", "boolean"]
+    },
+    "section": {
+      "description": "The one section of the report.",
+      "type": "object",
+      "properties": {
+        "name": { "$ref": "#/definitions/attribute", "description": "Title shown above the section." },
+        "fontcolor": { "$ref": "#/definitions/attribute", "description": "Color of the title." },
+        "content": {
+          "description": "Fields, tables, tabs and accordions, in the order they are shown.",
+          "type": "array",
+          "items": {
+            "oneOf": [
+              { "$ref": "#/definitions/field" },
+              { "$ref": "#/definitions/table" },
+              { "$ref": "#/definitions/tabs" },
+              { "$ref": "#/definitions/accordion" }
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "nestedContent": {
+      "description": "Fields and tables, in the order they are shown. Tabs and accordions cannot be nested.",
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "$ref": "#/definitions/field" },
+          { "$ref": "#/definitions/table" }
+        ]
+      }
+    },
+    "field": {
+      "description": "A label with a value.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "field" },
+        "name": { "$ref": "#/definitions/attribute", "description": "Label." },
+        "value": { "$ref": "#/definitions/attribute", "description": "Value." },
+        "href": { "$ref": "#/definitions/attribute", "description": "Makes the value a link." },
+        "titlecolor": { "$ref": "#/definitions/attribute", "description": "Color of the whole field." },
+        "detailcolor": { "$ref": "#/definitions/attribute", "description": "Color of the value." },
+        "text": { "$ref": "#/definitions/attribute", "description": "Preformatted text shown below the field." }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "table": {
+      "description": "A table. Every row should have the same number of cells.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "table" },
+        "sorttable": {
+          "$ref": "#/definitions/attribute",
+          "description": "\"yes\" makes the columns sortable; the first row becomes the header."
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "description": "A row: a list of cells.",
+            "type": "array",
+            "items": { "$ref": "#/definitions/cell" }
+          }
+        }
+      },
+      "required": ["type", "rows"],
+      "additionalProperties": false
+    },
+    "cell": {
+      "description": "A cell of a table.",
+      "type": "object",
+      "properties": {
+        "value": { "$ref": "#/definitions/attribute", "description": "Cell text." },
+        "bgcolor": { "$ref": "#/definitions/attribute", "description": "Background color." },
+        "fontcolor": { "$ref": "#/definitions/attribute", "description": "Text color." },
+        "fontattribute": {
+          "$ref": "#/definitions/attribute",
+          "description": "Font weight: normal, bold, bolder, lighter or 100 to 900."
+        },
+        "title": { "$ref": "#/definitions/attribute", "description": "Tooltip." },
+        "href": { "$ref": "#/definitions/attribute", "description": "Makes the cell text a link." },
+        "align": { "$ref": "#/definitions/attribute", "description": "left, center, right or justify." },
+        "width": { "$ref": "#/definitions/attribute", "description": "Cell width, for example 200, 150px or 25%." },
+        "text": { "$ref": "#/definitions/attribute", "description": "Preformatted text shown in the cell." }
+      },
+      "additionalProperties": false
+    },
+    "tabs": {
+      "description": "A group of tabs.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "tabs" },
+        "tabs": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/tab" }
+        }
+      },
+      "required": ["type", "tabs"],
+      "additionalProperties": false
+    },
+    "tab": {
+      "description": "A tab. It has no \"type\".",
+      "type": "object",
+      "properties": {
+        "name": { "$ref": "#/definitions/attribute", "description": "Title of the tab." },
+        "content": { "$ref": "#/definitions/nestedContent" }
+      },
+      "additionalProperties": false
+    },
+    "accordion": {
+      "description": "A collapsible block, closed by default.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "accordion" },
+        "name": { "$ref": "#/definitions/attribute", "description": "Title of the accordion." },
+        "content": { "$ref": "#/definitions/nestedContent" }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    }
+  }
+}
