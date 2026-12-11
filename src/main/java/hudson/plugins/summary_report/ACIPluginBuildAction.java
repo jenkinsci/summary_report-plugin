@@ -108,9 +108,10 @@ public class ACIPluginBuildAction implements Action, Serializable, StaplerProxy,
 
     /**
      * Parse report files and append them to this summary. A file whose name ends with {@code .json}, in any
-     * case, is read by {@link ParserJson}; every other file is read by {@link ParserXml}. Files that were
-     * already published for this build are skipped, so several publish calls (e.g. one per Pipeline stage) never
-     * show a report twice.
+     * case, is read by {@link ParserJson}, one whose name ends with {@code .yml} or {@code .yaml}, in any case,
+     * by {@link ParserYaml}; every other file is read by {@link ParserXml}. Files that were already published
+     * for this build are skipped, so several publish calls (e.g. one per Pipeline stage) never show a report
+     * twice.
      *
      * @param files the report files, relative to the artifacts directory
      * @return the files that were skipped because a file with the same name was already published
@@ -131,11 +132,17 @@ public class ACIPluginBuildAction implements Action, Serializable, StaplerProxy,
             publishedFiles.add(key);
 
             String path = build.getArtifactsDir().getAbsolutePath() + File.separatorChar + currentReport;
-            // a file that ends with .json is read as JSON; any other file is read as XML, as before
+            // a file that ends with .json is read as JSON and one that ends with .yml or .yaml as YAML;
+            // any other file is read as XML, as before
             final String resParse;
             final Section section;
-            if (key.toLowerCase(Locale.ROOT).endsWith(".json")) {
+            final String name = key.toLowerCase(Locale.ROOT);
+            if (name.endsWith(".json")) {
                 ParserJson parseur = new ParserJson(path);
+                resParse = parseur.parse();
+                section = parseur.result();
+            } else if (name.endsWith(".yml") || name.endsWith(".yaml")) {
+                ParserYaml parseur = new ParserYaml(path);
                 resParse = parseur.parse();
                 section = parseur.result();
             } else {
