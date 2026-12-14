@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.SpecificationVersion;
@@ -51,6 +52,10 @@ import org.junit.jupiter.params.provider.MethodSource;
  * they must both accept it or both refuse it. What a schema cannot say (malformed JSON, a repeated key, the size
  * of the file) is tested in {@link ParserJsonTest} only.
  *
+ * <p>A YAML report has the same structure, so the two documented YAML examples are checked against the schema
+ * too, as a plain YAML reader gives them. What only {@link ParserYaml} refuses is tested in
+ * {@link ParserYamlTest}.
+ *
  * <p>JSON is written with single quotes in these tests.
  */
 class JsonSchemaTest {
@@ -60,7 +65,12 @@ class JsonSchemaTest {
 
     private static final Path EXAMPLE = Path.of("docs", "examples", "summary-report.json");
 
+    private static final Path YAML_EXAMPLE = Path.of("docs", "examples", "summary-report.yaml");
+
     private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    /** Reads YAML into the tree that the schema is checked against. */
+    private static final ObjectMapper YAML_MAPPER = new ObjectMapper(new YAMLFactory());
 
     private static JsonNode schemaNode;
     private static Schema schema;
@@ -116,17 +126,44 @@ class JsonSchemaTest {
     }
 
     @Test
+    void yamlExampleIsValid() throws IOException {
+        JsonNode example = YAML_MAPPER.readTree(Files.readString(YAML_EXAMPLE, StandardCharsets.UTF_8));
+        // the check would be worthless if the example was not read
+        assertEquals(7, example.path("section").path("content").size());
+
+        List<?> errors = schema.validate(example);
+        assertTrue(errors.isEmpty(), errors.toString());
+    }
+
+    @Test
     void readmeExampleIsValid() throws IOException {
-        String readme = Files.readString(Path.of("README.md"), StandardCharsets.UTF_8);
-        int start = readme.indexOf("```json");
-        assertTrue(start >= 0, "README.md has no JSON example");
-        start = readme.indexOf('\n', start) + 1;
-        String example = readme.substring(start, readme.indexOf("```", start));
+        String example = readmeExample("json");
 
         List<?> errors = schema.validate(MAPPER.readTree(example));
         assertTrue(errors.isEmpty(), errors.toString());
         Path file = Files.writeString(tmp.resolve("readme.json"), example, StandardCharsets.UTF_8);
         assertEquals("", new ParserJson(file.toString()).parse());
+    }
+
+    @Test
+    void readmeYamlExampleIsValid() throws IOException {
+        String example = readmeExample("yaml");
+
+        JsonNode tree = YAML_MAPPER.readTree(example);
+        assertEquals(4, tree.path("section").path("content").size());
+        List<?> errors = schema.validate(tree);
+        assertTrue(errors.isEmpty(), errors.toString());
+        Path file = Files.writeString(tmp.resolve("readme.yaml"), example, StandardCharsets.UTF_8);
+        assertEquals("", new ParserYaml(file.toString()).parse());
+    }
+
+    /** The first example of README.md that is written in this language. */
+    private static String readmeExample(String language) throws IOException {
+        String readme = Files.readString(Path.of("README.md"), StandardCharsets.UTF_8);
+        int start = readme.indexOf("```" + language);
+        assertTrue(start >= 0, "README.md has no " + language + " example");
+        start = readme.indexOf('\n', start) + 1;
+        return readme.substring(start, readme.indexOf("```", start));
     }
 
     @ParameterizedTest(name = "{0}")
