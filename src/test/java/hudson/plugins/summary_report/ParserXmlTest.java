@@ -27,20 +27,37 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sun.net.httpserver.HttpServer;
 import hudson.plugins.summary_report.report.Field;
 import hudson.plugins.summary_report.report.Section;
 import hudson.plugins.summary_report.report.Table;
+import hudson.plugins.summary_report.report.Td;
 import hudson.plugins.summary_report.report.Tr;
 import java.io.IOException;
+import java.io.StringReader;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import javax.xml.XMLConstants;
+import javax.xml.parsers.SAXParserFactory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.xml.sax.InputSource;
+import org.xml.sax.SAXException;
+import org.xml.sax.XMLReader;
+import org.xml.sax.ext.EntityResolver2;
 import org.xml.sax.helpers.AttributesImpl;
 
 class ParserXmlTest {
@@ -117,6 +134,172 @@ class ParserXmlTest {
                 + "<!DOCTYPE section [<!ENTITY a \"aaaaaaaaaa\"><!ENTITY b \"&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;\">]>\n"
                 + "<section name=\"&b;\"/>";
         assertFalse(parserFor(xml).parse().isEmpty());
+    }
+
+    private static final String MARKER = "XXE-MARKER-7f3a9c";
+
+    /** An external DTD that declares the entity used by the two documents below. */
+    private static final String EXTERNAL_DTD = "<!ENTITY leaked \"" + MARKER + "\">";
+
+    private static final String LEAKING_SECTION =
+            "<section name=\"s\"><field name=\"f\" value=\"v\">&leaked;</field></section>";
+
+    private static String withExternalDtd(String uri) {
+        return "<?xml version=\"1.0\"?>\n<!DOCTYPE section SYSTEM \"" + uri + "\">\n" + LEAKING_SECTION;
+    }
+
+    private static String withExternalParameterEntity(String uri) {
+        return "<?xml version=\"1.0\"?>\n<!DOCTYPE section [<!ENTITY % ext SYSTEM \"" + uri + "\"> %ext;]>\n"
+                + LEAKING_SECTION;
+    }
+
+    private static String withExternalGeneralEntity(String uri) {
+        return "<?xml version=\"1.0\"?>\n<!DOCTYPE section [<!ENTITY xxe SYSTEM \"" + uri + "\">]>\n"
+                + "<section name=\"s\"><field name=\"f\" value=\"v\">&xxe;</field>"
+                + "<table><tr><td>&xxe;</td></tr></table></section>";
+    }
+
+    /** Every text of the parsed model that these tests could leak into. */
+    private static String modelText(Section section) {
+        StringBuilder text = new StringBuilder();
+        if (section != null) {
+            text.append(section.getSectionName()).append('\n');
+            for (Object object : section.getObjectList()) {
+                if (object instanceof Field) {
+                    Field field = (Field) object;
+                    text.append(field.getFieldName()).append('\n');
+                    text.append(field.getFieldValue()).append('\n');
+                    text.append(field.getCdata()).append('\n');
+                } else if (object instanceof Table) {
+                    for (Tr row : ((Table) object).getTrList()) {
+                        for (Td cell : row.getTdList()) {
+                            text.append(cell.getTdValue()).append('\n');
+                            text.append(cell.getCdata()).append('\n');
+                        }
+                    }
+                }
+            }
+        }
+        return text.toString();
+    }
+
+    private void assertRejectedWithoutLeak(String xml) throws IOException {
+        ParserXml parser = parserFor(xml);
+        String error = parser.parse();
+        assertFalse(modelText(parser.result()).contains(MARKER), "the marker reached the parsed model");
+        assertFalse(error.contains(MARKER), error);
+        assertTrue(error.contains("DOCTYPE"), "expected the DOCTYPE to be refused, but got: " + error);
+        assertNull(parser.result());
+    }
+
+    @Test
+    void externalGeneralEntityInTextNeverReachesTheModel() throws Exception {
+        Path secret = Files.writeString(tmp.resolve("secret.txt"), MARKER, StandardCharsets.UTF_8);
+        assertRejectedWithoutLeak(withExternalGeneralEntity(secret.toUri().toString()));
+    }
+
+    @Test
+    void externalDtdFileIsNotLoaded() throws Exception {
+        Path dtd = Files.writeString(tmp.resolve("external.dtd"), EXTERNAL_DTD, StandardCharsets.UTF_8);
+        assertRejectedWithoutLeak(withExternalDtd(dtd.toUri().toString()));
+    }
+
+    @Test
+    void externalParameterEntityFileIsNotLoaded() throws Exception {
+        Path dtd = Files.writeString(tmp.resolve("external.dtd"), EXTERNAL_DTD, StandardCharsets.UTF_8);
+        assertRejectedWithoutLeak(withExternalParameterEntity(dtd.toUri().toString()));
+    }
+
+    @Test
+    void externalDtdAndEntitiesAreNeverFetchedOverTheNetwork() throws Exception {
+        AtomicInteger requests = new AtomicInteger();
+        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), 0);
+        server.createContext("/", exchange -> {
+            requests.incrementAndGet();
+            byte[] body = EXTERNAL_DTD.getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        server.start();
+        try {
+            String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/external.dtd";
+            assertRejectedWithoutLeak(withExternalDtd(url));
+            assertRejectedWithoutLeak(withExternalParameterEntity(url));
+            assertRejectedWithoutLeak(withExternalGeneralEntity(url));
+            assertEquals(0, requests.get(), "the parser must not open a connection");
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void entityResolverIsNeverAskedForAnExternalResource() throws Exception {
+        Path dtd = Files.writeString(tmp.resolve("external.dtd"), EXTERNAL_DTD, StandardCharsets.UTF_8);
+        String uri = dtd.toUri().toString();
+        List<String> asked = new ArrayList<>();
+        XMLReader reader = ParserXml.newSecureFactory().newSAXParser().getXMLReader();
+        reader.setEntityResolver(new EntityResolver2() {
+            @Override
+            public InputSource getExternalSubset(String name, String baseURI) {
+                return null;
+            }
+
+            @Override
+            public InputSource resolveEntity(String name, String publicId, String baseURI, String systemId) {
+                asked.add(systemId);
+                return new InputSource(new StringReader(""));
+            }
+
+            @Override
+            public InputSource resolveEntity(String publicId, String systemId) {
+                asked.add(systemId);
+                return new InputSource(new StringReader(""));
+            }
+        });
+        for (String xml :
+                List.of(withExternalDtd(uri), withExternalParameterEntity(uri), withExternalGeneralEntity(uri))) {
+            assertThrows(SAXException.class, () -> reader.parse(new InputSource(new StringReader(xml))));
+        }
+        assertEquals(List.of(), asked, "no external resource may be looked up");
+    }
+
+    @Test
+    void billionLaughsIsRefusedQuickly() throws Exception {
+        StringBuilder xml = new StringBuilder("<?xml version=\"1.0\"?>\n<!DOCTYPE section [<!ENTITY lol0 \"lol\">");
+        for (int level = 1; level <= 9; level++) {
+            xml.append("<!ENTITY lol").append(level).append(" \"");
+            for (int i = 0; i < 10; i++) {
+                xml.append("&lol").append(level - 1).append(';');
+            }
+            xml.append("\">");
+        }
+        xml.append("]>\n<section name=\"s\"><field name=\"f\" value=\"v\">&lol9;</field></section>");
+        ParserXml parser = parserFor(xml.toString());
+        String error = assertTimeoutPreemptively(Duration.ofSeconds(5), parser::parse);
+        assertTrue(error.contains("DOCTYPE"), "expected the DOCTYPE to be refused, but got: " + error);
+        assertNull(parser.result());
+    }
+
+    @Test
+    void doctypeWithoutEntitiesIsRejected() throws Exception {
+        ParserXml parser = parserFor("<?xml version=\"1.0\"?>\n<!DOCTYPE section>\n"
+                + "<section name=\"s\"><field name=\"f\" value=\"v\"/></section>");
+        String error = parser.parse();
+        assertTrue(error.contains("DOCTYPE"), "expected the DOCTYPE to be refused, but got: " + error);
+        assertNull(parser.result());
+    }
+
+    @Test
+    void factoryIsHardened() throws Exception {
+        SAXParserFactory factory = ParserXml.newSecureFactory();
+        assertTrue(factory.getFeature(XMLConstants.FEATURE_SECURE_PROCESSING));
+        assertTrue(factory.getFeature("http://apache.org/xml/features/disallow-doctype-decl"));
+        assertFalse(factory.getFeature("http://xml.org/sax/features/external-general-entities"));
+        assertFalse(factory.getFeature("http://xml.org/sax/features/external-parameter-entities"));
+        assertFalse(factory.getFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd"));
+        assertFalse(factory.isXIncludeAware());
+        assertFalse(factory.isValidating());
     }
 
     @Test
