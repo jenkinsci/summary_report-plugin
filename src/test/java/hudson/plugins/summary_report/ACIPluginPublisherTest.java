@@ -43,6 +43,7 @@ import hudson.tasks.ArtifactArchiver;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import org.htmlunit.html.DomElement;
@@ -137,6 +138,50 @@ class ACIPluginPublisherTest {
         try (JenkinsRule.WebClient wc = j.createWebClient()) {
             String text = wc.getPage(build).asNormalizedText();
             assertTrue(text.contains("Parsing File Error"), text);
+        }
+    }
+
+    @Test
+    void reportWithDoctypeIsShownAsErrorAndLeaksNothing() throws Exception {
+        String marker = "XXE-MARKER-7f3a9c";
+        Path secret = Files.createTempFile("summary-report-secret", ".txt");
+        try {
+            Files.writeString(secret, marker, StandardCharsets.UTF_8);
+            FreeStyleBuild build = buildWithReport(
+                    "xxe",
+                    "<?xml version=\"1.0\"?>\n<!DOCTYPE section [<!ENTITY xxe SYSTEM \"" + secret.toUri() + "\">]>\n"
+                            + "<section name=\"s\"><field name=\"f\" value=\"v\">&xxe;</field>"
+                            + "<table><tr><td>&xxe;</td></tr></table></section>",
+                    true);
+
+            for (int pass = 0; pass < 2; pass++) {
+                ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+                assertNotNull(action);
+                assertTrue(action.getReport().getSection().isEmpty());
+                assertEquals(1, action.getFileError().size());
+                assertEquals("Parsing File Error", action.getFileError().get(0).get(1));
+                assertEquals("artifact/report.xml", action.getFileError().get(0).get(4));
+                String cause = action.getFileError().get(0).get(5);
+                assertTrue(cause.contains("DOCTYPE"), cause);
+                assertFalse(cause.contains(marker), cause);
+
+                try (JenkinsRule.WebClient wc = j.createWebClient()) {
+                    HtmlPage buildPage = wc.getPage(build);
+                    String text = buildPage.asNormalizedText();
+                    assertTrue(text.contains("Parsing File Error"), text);
+                    assertFalse(buildPage.getWebResponse().getContentAsString().contains(marker));
+                    HtmlPage projectPage = wc.getPage(build.getParent());
+                    assertFalse(
+                            projectPage.getWebResponse().getContentAsString().contains(marker));
+                }
+                String stored = Files.readString(new File(build.getRootDir(), "build.xml").toPath());
+                assertFalse(stored.contains(marker), "the marker was stored in build.xml");
+
+                // the second pass checks the build as reloaded from disk (build.xml)
+                build.reload();
+            }
+        } finally {
+            Files.deleteIfExists(secret);
         }
     }
 
