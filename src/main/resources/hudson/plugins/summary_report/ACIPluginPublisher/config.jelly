@@ -30,7 +30,7 @@ THE SOFTWARE.
 		 xmlns:f="/lib/form" 
 		 xmlns:u="/util">
 		 <f:entry title="Files to parse"
-			description="ex : artifacts/log/*.xml. JSON reports (.json) are accepted too.">
+			description="ex : artifacts/log/*.xml. JSON (.json) and YAML (.yml, .yaml) reports are accepted too.">
 			<f:textbox field="name" />
 		</f:entry>
                 <f:entry

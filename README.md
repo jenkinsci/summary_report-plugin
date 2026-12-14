@@ -29,6 +29,7 @@ Your build writes one or more small XML files. The plugin turns them into fields
   - [Allowed attribute values](#allowed-attribute-values)
   - [Complete example](#complete-example)
 - [JSON reports](#json-reports)
+- [YAML reports](#yaml-reports)
 - [Security](#security)
 - [Contributing](#contributing)
 - [Maintainers](#maintainers)
@@ -307,6 +308,59 @@ JSON reports are checked more strictly than XML reports:
   (a valid report needs fewer). A file can have at most **250,000** JSON tokens (every key, value, `{`, `}`,
   `[` and `]` is one token), and a number can have at most **100** digits.
 - A file can match the schema and still be refused by these limits: the schema cannot express them.
+
+## YAML reports
+
+A report can also be a YAML file. A file whose name ends in `.yml` or `.yaml`, in any case (`.YML` too), is read
+as YAML. The format is the one of [JSON reports](#json-reports), written in YAML: the same keys, the same checks
+and the same limits.
+
+```yaml
+section:
+  name: Build Summary
+  content:
+    - type: field
+      name: Build status
+      value: All targets succeeded
+      detailcolor: green
+    - type: table
+      sorttable: yes
+      rows:
+        - - { value: Module, fontattribute: bold }
+          - { value: Tests, fontattribute: bold }
+        - - { value: core }
+          - { value: 412, align: center }
+    - type: tabs
+      tabs:
+        - name: Performance
+          content:
+            - { type: field, name: Average, value: 182 ms }
+    - type: accordion
+      name: Environment details
+      content:
+        - { type: field, name: JDK, value: Temurin 21.0.5 }
+```
+
+- A value is kept as it is written. A number or a boolean is not converted: `1.50` stays `1.50` and `yes`
+  stays `yes`.
+- An unknown key, a key that is used twice or a value of the wrong type is an **error**, as in JSON. The summary
+  shows **Parsing File Error** with the reason.
+- [`docs/examples/summary-report.yaml`](docs/examples/summary-report.yaml) is the complete example in YAML. It is
+  valid against the [JSON Schema](docs/schema/summary-report.schema.json), and so is the example above.
+
+Some rules are for YAML only:
+
+- The file holds **one document**. A second one after `---` is an error, even an empty one.
+- A value that is left empty is refused, and so are `null` and `~`. An empty string is written `""`.
+  Put a color such as `"#1d4ed8"` in quotes: without them, YAML reads the `#` as the start of a comment and the
+  value is empty.
+- Aliases (`*name`) are refused, and so are anchors (`&name`) on a mapping, a list or a key, and merge keys
+  (`<<`).
+- Tags on a value (`!name`, `!!str`) are refused.
+
+The limits are the ones of JSON reports: a file can be at most **1 MiB**, mappings and lists can be nested at
+most **16** levels deep, a file can have at most **250,000** tokens and a number that is not in quotes can have
+at most **100** digits.
 
 ## Security
 
