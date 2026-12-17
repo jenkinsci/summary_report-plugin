@@ -11,13 +11,9 @@
   margin-top: 1em;
 }
 
-.summary_report_field span:first-child {
+.summary_report_field_name {
   font-weight: bold;
-  padding-right: 0.7em;
-}
-
-.summary_report_field span:first-child::after {
-  content: ":";
+  padding-right: 0.3em;
 }
 
 .summary_report_table {
@@ -87,4 +83,13 @@
 
 .summary_report_tab_panel {
   padding: 0.8em 0;
+}
+
+/* Build page: each section is a core summary row (icon left, details right) */
+.summary_report_section_title {
+  font-weight: 600;
+}
+
+.summary_report_build .summary_report_field {
+  margin-top: 0.5em;
 }

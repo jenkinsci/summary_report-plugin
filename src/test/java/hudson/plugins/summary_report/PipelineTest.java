@@ -213,6 +213,26 @@ class PipelineTest {
     }
 
     @Test
+    void eachSectionIsACoreSummaryRow() throws Exception {
+        WorkflowRun b = run(
+                "rows", "node {\n" + report("one.xml", "One") + report("two.xml", "Two") + "summaryReport '*.xml'\n}");
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            HtmlPage page = wc.getPage(b);
+            List<String> titles = new ArrayList<>();
+            for (Object o : page.getByXPath(
+                    "//tr[contains(@class,'app-summary')]//*[contains(@class,'summary_report_section_title')]")) {
+                titles.add(((DomElement) o).getTextContent().trim());
+            }
+            assertEquals(List.of("One", "Two"), titles);
+            assertTrue(page.getByXPath("//div[contains(@class,'summary_report_build')]//h2")
+                    .isEmpty());
+            // the label separator is real text, so copying the report keeps "name: value"
+            String text = page.asNormalizedText();
+            assertTrue(text.contains("f: v"), text);
+        }
+    }
+
+    @Test
     void snippetUsesSymbol() throws Exception {
         SnippetizerTester st = new SnippetizerTester(j);
         st.assertRoundTrip(new CoreStep(new ACIPluginPublisher("reports/*.xml")), "summaryReport 'reports/*.xml'");
