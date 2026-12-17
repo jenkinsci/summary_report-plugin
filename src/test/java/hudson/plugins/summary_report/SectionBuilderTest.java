@@ -41,7 +41,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Checks that {@link SectionBuilder} builds the same report model from direct calls as {@link ParserXml} builds
+ * Checks that {@link SectionBuilder} builds the same report model from direct
+ * calls as {@link ParserXml} builds
  * from a report file. The assertions mirror {@link ParserXmlModelTest}.
  */
 class SectionBuilderTest {
@@ -90,7 +91,10 @@ class SectionBuilderTest {
         assertNull(cell.getCdata(), value);
     }
 
-    /** A cell that only has a value and, optionally, a font weight, an alignment and a width. */
+    /**
+     * A cell that only has a value and, optionally, a font weight, an alignment and
+     * a width.
+     */
     private static void assertCell(Td cell, String value, String fontAttribute, String align, String width) {
         assertCell(cell, value, null, null, fontAttribute, null, null, align, width);
     }
@@ -118,7 +122,10 @@ class SectionBuilderTest {
         field(builder, name, value, null, null, null);
     }
 
-    /** A cell without text that only has a value and, optionally, a font weight, an alignment and a width. */
+    /**
+     * A cell without text that only has a value and, optionally, a font weight, an
+     * alignment and a width.
+     */
     private static void cell(SectionBuilder builder, String value, String fontAttribute, String align, String width) {
         builder.startCell(value, null, null, fontAttribute, null, null, align, width);
         builder.endCell(null);
@@ -337,7 +344,8 @@ class SectionBuilderTest {
         assertFalse(table.isSortable());
         assertEquals(1, table.getTrList().size());
         Td cell = cells(table, 0, 1).get(0);
-        // a new Td has a default width and alignment, but a built cell without these attributes has none
+        // a new Td has a default width and alignment, but a built cell without these
+        // attributes has none
         assertEquals("100", new Td().getWidth());
         assertEquals("left", new Td().getAlign());
         assertNull(cell.getWidth());
@@ -531,5 +539,54 @@ class SectionBuilderTest {
         Table table = assertInstanceOf(Table.class, section.getObjectList().get(0));
         assertEquals(1, table.getTrList().size());
         assertCell(cells(table, 0, 1).get(0), "kept", null, null, null);
+    }
+
+    @Test
+    void headerAcceptsEnabledValues() {
+        for (String value : List.of("true", "yes", "TRUE", "YES", " true ", " yes ")) {
+            SectionBuilder builder = new SectionBuilder();
+            builder.startSection(null, null, null, null);
+            builder.startTable(null, value);
+            builder.endTable();
+            builder.endSection();
+
+            Table table = assertInstanceOf(
+                    Table.class, builder.build().getObjectList().get(0));
+
+            assertTrue(table.isHeader(), value);
+            assertFalse(table.isSortable(), value);
+        }
+    }
+
+    @Test
+    void headerRejectsDisabledValues() {
+        for (String value : new String[] {null, "", "false", "no", "invalid"}) {
+            SectionBuilder builder = new SectionBuilder();
+            builder.startSection(null, null, null, null);
+            builder.startTable(null, value);
+            builder.endTable();
+            builder.endSection();
+
+            Table table = assertInstanceOf(
+                    Table.class, builder.build().getObjectList().get(0));
+
+            assertFalse(table.isHeader(), value);
+            assertFalse(table.isSortable(), value);
+        }
+    }
+
+    @Test
+    void sortingAlwaysImpliesHeader() {
+        SectionBuilder builder = new SectionBuilder();
+        builder.startSection(null, null, null, null);
+        builder.startTable("yes", "false");
+        builder.endTable();
+        builder.endSection();
+
+        Table table =
+                assertInstanceOf(Table.class, builder.build().getObjectList().get(0));
+
+        assertTrue(table.isHeader());
+        assertTrue(table.isSortable());
     }
 }

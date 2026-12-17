@@ -24,7 +24,9 @@ THE SOFTWARE.
 <?jelly escape-by-default='true'?>
 <?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
-    <!-- Jenkins wraps sortable headers in links, so suppress links only in those cells. -->
+    <!-- One table cell. Expects: p (Td), b (Table), buildn (link prefix, may be null),
+     headerCell (true in a header row).
+     Jenkins wraps sortable headers in links, so suppress links only in those cells. -->
     <j:if test="${p.tdValue != null}">
         <j:set var="cellHref" value="${headerCell and b.sortable ? null : p.resolveHref(buildn)}"/>
         <j:choose>

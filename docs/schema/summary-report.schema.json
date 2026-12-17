@@ -71,7 +71,7 @@
         "type": { "const": "table" },
         "header": {
           "$ref": "#/definitions/attribute",
-          "description": "Set to true to use the first row as column headers without enabling sorting."
+          "description": "Set to yes or true to use the first row as column headers without enabling sorting."
         },
         "sorttable": {
           "$ref": "#/definitions/attribute",

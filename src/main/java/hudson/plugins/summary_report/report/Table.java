@@ -45,6 +45,7 @@ public class Table {
 
     /**
      * Get the status.
+     *
      * @return the status
      */
     public String getStatus() {
@@ -53,8 +54,9 @@ public class Table {
 
     /**
      * Set the status.
+     *
      * @param status
-     *		the status to set
+     *               the status to set
      */
     public void setStatus(final String status) {
         this.status = status;
@@ -62,6 +64,7 @@ public class Table {
 
     /**
      * Get the list of rows.
+     *
      * @return the trList
      */
     public ArrayList<Tr> getTrList() {
@@ -70,8 +73,9 @@ public class Table {
 
     /**
      * Set the list of rows.
+     *
      * @param trList
-     *		the trList to set
+     *               the trList to set
      */
     public void setTrList(final ArrayList<Tr> trList) {
         this.trList = trList;
@@ -79,6 +83,7 @@ public class Table {
 
     /**
      * Return if the table can be sorted.
+     *
      * @return the sorttable
      */
     public String getSorttable() {
@@ -87,8 +92,9 @@ public class Table {
 
     /**
      * Set the current table sortable.
+     *
      * @param sorttable
-     * 		the sorttable to set
+     *                  the sorttable to set
      */
     public void setSorttable(final String sorttable) {
         this.sorttable = sorttable;
@@ -96,8 +102,9 @@ public class Table {
 
     /**
      * Add a row to the current list of rows.
+     *
      * @param tr
-     * 		the row to add.
+     *           the row to add.
      */
     public void addTr(final Tr tr) {
         this.trList.add(tr);
@@ -108,13 +115,17 @@ public class Table {
         return header || isSortable();
     }
 
-    public void setHeader(final boolean header) {
-        this.header = header;
+    public void setHeader(final String header) {
+        this.header = isEnabled(header);
     }
 
     /** @return whether the table should be rendered sortable */
     public boolean isSortable() {
-        String v = sorttable == null ? "" : sorttable.trim();
+        return isEnabled(sorttable);
+    }
+
+    private static boolean isEnabled(final String value) {
+        String v = value == null ? "" : value.trim();
         return v.equalsIgnoreCase("yes") || v.equalsIgnoreCase("true");
     }
 }

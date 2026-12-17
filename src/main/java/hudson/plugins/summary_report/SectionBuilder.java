@@ -165,7 +165,7 @@ final class SectionBuilder {
         inTable = true;
         table = new Table();
         table.setSorttable(sorttable);
-        table.setHeader(header != null && Boolean.parseBoolean(header.trim()));
+        table.setHeader(header);
     }
 
     /** End the table and attach it to the open accordion, else to the open tab, else to the section. */
