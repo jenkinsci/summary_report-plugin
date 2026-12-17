@@ -34,12 +34,15 @@ import hudson.plugins.summary_report.report.Section;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Reader of a report that is a tree of objects, arrays and scalars: the base of {@link ParserJson} and of
@@ -56,6 +59,8 @@ import java.util.Map;
  * builds and are untrusted, so the size of the file and the nesting depth are limited.
  */
 abstract class ParserTree {
+
+    private static final Logger LOGGER = Logger.getLogger(ParserTree.class.getName());
 
     /** Largest report that is read, in bytes (1 MiB). */
     static final long MAX_BYTES = 1024L * 1024L;
@@ -143,7 +148,13 @@ abstract class ParserTree {
         } catch (JsonProcessingException jpe) {
             return describe(jpe);
         } catch (IOException ioe) {
-            return ioe.toString();
+            // the message of the exception has the absolute path of the file
+            LOGGER.log(Level.FINE, ioe, () -> "Cannot read the report " + path);
+            return ParserXml.unreadable(ioe);
+        } catch (InvalidPathException ipe) {
+            // the message of the exception repeats the path it was given
+            LOGGER.log(Level.FINE, ipe, () -> "Cannot read the report " + path);
+            return ParserXml.UNREADABLE;
         } catch (RuntimeException re) {
             // parse() must not throw, whatever the file contains
             return re.toString();

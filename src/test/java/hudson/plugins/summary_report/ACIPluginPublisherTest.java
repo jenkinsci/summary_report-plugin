@@ -273,7 +273,7 @@ class ACIPluginPublisherTest {
         assertEquals(1, action.getFileError().size());
         assertEquals("artifact/report.json5", action.getFileError().get(0).get(4));
         String cause = action.getFileError().get(0).get(5);
-        assertTrue(cause.contains("SAXParseException"), cause);
+        assertTrue(cause.startsWith("Cause : line 1, column 1: "), cause);
     }
 
     @Test
@@ -361,9 +361,9 @@ class ACIPluginPublisherTest {
 
         assertEquals(2, action.getFileError().size());
         assertEquals("artifact/e.yaml5", action.getFileError().get(0).get(4));
-        assertTrue(action.getFileError().get(0).get(5).contains("SAXParseException"));
+        assertTrue(action.getFileError().get(0).get(5).startsWith("Cause : line 1, column 1: "));
         assertEquals("artifact/f.yml.txt", action.getFileError().get(1).get(4));
-        assertTrue(action.getFileError().get(1).get(5).contains("SAXParseException"));
+        assertTrue(action.getFileError().get(1).get(5).startsWith("Cause : line 1, column 1: "));
     }
 
     @Test

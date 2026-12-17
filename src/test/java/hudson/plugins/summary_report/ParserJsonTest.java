@@ -646,7 +646,48 @@ class ParserJsonTest {
     @Test
     void missingFileIsAnError() {
         String error = errorOfFile(tmp.resolve("missing.json"));
-        assertTrue(error.contains("missing.json"), error);
+        assertEquals("the file could not be read", error);
+        assertFalse(error.contains("missing.json"), error);
+        assertFalse(error.contains(tmp.toString()), error);
+    }
+
+    /** The parser's message for a file that is readable, but not in a valid encoding, without its path. */
+    private void assertEncodingError(String expectedStart, byte[] content) throws IOException {
+        Path file = tmp.resolve("encoding.json");
+        Files.write(file, content);
+        String error = errorOfFile(file);
+        assertTrue(error.startsWith(expectedStart), error);
+        assertFalse(error.contains("the file could not be read"), error);
+        assertFalse(error.contains("encoding.json"), error);
+        assertFalse(error.contains(tmp.toString()), error);
+        assertFalse(error.contains(tmp.getFileName().toString()), error);
+    }
+
+    @Test
+    void invalidUtf8KeepsTheMessageOfTheParser() throws Exception {
+        byte[] start = "{\"section\":{\"name\":\"a".getBytes(StandardCharsets.UTF_8);
+        byte[] content = new byte[start.length + 4];
+        System.arraycopy(start, 0, content, 0, start.length);
+        content[start.length] = (byte) 0xFF;
+        content[start.length + 1] = '"';
+        content[start.length + 2] = '}';
+        content[start.length + 3] = '}';
+        assertEncodingError("Invalid UTF-8 start byte 0xff", content);
+    }
+
+    @Test
+    void invalidUtf32KeepsTheMessageOfTheParser() throws Exception {
+        // read as UTF-32BE, with a character above 0x10FFFF: not a JsonProcessingException, but an IOException
+        byte[] content = {0, 0, 0, '{', 0, 0, 0, '"', 0x7F, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, 0, 0, 0, '"'};
+        assertEncodingError("Invalid UTF-32 character", content);
+    }
+
+    @Test
+    void pathWithNulCharacterIsNotRepeatedInTheError() {
+        // Path.of refuses it with an InvalidPathException, whose message repeats the whole path
+        ParserJson parser = new ParserJson(tmp.resolve("report") + "\u0000.json");
+        assertEquals("the file could not be read", parser.parse());
+        assertNull(parser.result());
     }
 
     @Test
