@@ -37,12 +37,15 @@ import hudson.plugins.summary_report.report.Section;
 import hudson.plugins.summary_report.report.Table;
 import hudson.plugins.summary_report.report.Td;
 import hudson.plugins.summary_report.report.Tr;
+import java.io.CharConversionException;
 import java.io.IOException;
 import java.io.StringReader;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.nio.charset.MalformedInputException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -90,6 +93,60 @@ class ParserXmlTest {
             })
     void invalidXmlIsRejected(String xml) throws Exception {
         assertFalse(parserFor(xml).parse().isEmpty(), "invalid XML must be reported as an error");
+    }
+
+    @Test
+    void malformedXmlErrorHasThePositionAndNotThePath() throws Exception {
+        Path file = tmp.resolve("broken.xml");
+        Files.writeString(
+                file, "<section name=\"s\">\n  <field name=\"f\" value=\"v\"/>\n</sec", StandardCharsets.UTF_8);
+        ParserXml parser = new ParserXml(file.toString());
+        String error = parser.parse();
+        assertTrue(error.matches("line 3, column \\d+: .+"), error);
+        assertFalse(error.contains("systemId"), error);
+        assertFalse(error.contains("SAXParseException"), error);
+        assertFalse(error.contains("broken.xml"), error);
+        assertFalse(error.contains(tmp.toString()), error);
+        assertFalse(error.contains(tmp.toUri().toString()), error);
+        assertFalse(error.contains(tmp.getFileName().toString()), error);
+        assertNull(parser.result());
+    }
+
+    @Test
+    void missingFileErrorDoesNotHaveThePath() {
+        ParserXml parser = new ParserXml(tmp.resolve("missing.xml").toString());
+        String error = parser.parse();
+        assertEquals("the file could not be read", error);
+        assertFalse(error.contains("missing.xml"), error);
+        assertFalse(error.contains(tmp.toString()), error);
+        assertNull(parser.result());
+    }
+
+    @Test
+    void invalidUtf8KeepsTheMessageOfTheParser() throws Exception {
+        Path file = tmp.resolve("encoding.xml");
+        byte[] content = "<section name=\"a?b\"/>".getBytes(StandardCharsets.UTF_8);
+        content[16] = (byte) 0xFF;
+        Files.write(file, content);
+        ParserXml parser = new ParserXml(file.toString());
+        String error = parser.parse();
+        assertTrue(error.matches("line 1, column \\d+: .+"), error);
+        assertFalse(error.contains("the file could not be read"), error);
+        assertFalse(error.contains("encoding.xml"), error);
+        assertFalse(error.contains(tmp.toString()), error);
+        assertFalse(error.contains(tmp.getFileName().toString()), error);
+        assertNull(parser.result());
+    }
+
+    @Test
+    void onlyAnEncodingErrorKeepsTheMessageOfTheException() {
+        assertEquals("bad byte", ParserXml.unreadable(new CharConversionException("bad byte")));
+        assertEquals("Input length = 1", ParserXml.unreadable(new MalformedInputException(1)));
+        assertEquals("the file is not valid UTF-8", ParserXml.unreadable(new CharConversionException()));
+        assertEquals("the file is not valid UTF-8", ParserXml.unreadable(new CharConversionException(" ")));
+        assertEquals("the file could not be read", ParserXml.unreadable(new IOException("C:\\secret\\report.xml")));
+        assertEquals(
+                "the file could not be read", ParserXml.unreadable(new NoSuchFileException("C:\\secret\\report.xml")));
     }
 
     @ParameterizedTest

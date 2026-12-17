@@ -25,8 +25,12 @@
 package hudson.plugins.summary_report;
 
 import hudson.plugins.summary_report.report.Section;
+import java.io.CharConversionException;
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.CharacterCodingException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParser;
@@ -35,6 +39,7 @@ import org.xml.sax.Attributes;
 import org.xml.sax.SAXException;
 import org.xml.sax.SAXNotRecognizedException;
 import org.xml.sax.SAXNotSupportedException;
+import org.xml.sax.SAXParseException;
 import org.xml.sax.helpers.DefaultHandler;
 
 /**
@@ -44,6 +49,11 @@ import org.xml.sax.helpers.DefaultHandler;
  * declarations, which disables external entities (XXE) and entity expansion attacks.
  */
 public class ParserXml {
+
+    private static final Logger LOGGER = Logger.getLogger(ParserXml.class.getName());
+
+    /** The error for a file that cannot be read. The path of the file is only logged. */
+    static final String UNREADABLE = "the file could not be read";
 
     private final String xmlPath;
     private Section resultat;
@@ -88,12 +98,37 @@ public class ParserXml {
             resultat = gestionnaire.getSection();
         } catch (ParserConfigurationException pce) {
             return pce.toString();
+        } catch (SAXParseException spe) {
+            // toString() has the systemId, which is the absolute path of the file on the controller
+            LOGGER.log(Level.FINE, spe, () -> "Cannot parse the report " + xmlPath);
+            return "line " + spe.getLineNumber() + ", column " + spe.getColumnNumber() + ": " + message(spe);
         } catch (SAXException sax) {
-            return sax.toString();
+            LOGGER.log(Level.FINE, sax, () -> "Cannot parse the report " + xmlPath);
+            return message(sax);
         } catch (IOException ioe) {
-            return ioe.toString();
+            // the message of the exception has the absolute path of the file
+            LOGGER.log(Level.FINE, ioe, () -> "Cannot read the report " + xmlPath);
+            return unreadable(ioe);
         }
         return "";
+    }
+
+    /**
+     * The error for a file that could not be read. The message of the exception is only kept for a
+     * character-encoding error, where the file was read and the message does not name it.
+     */
+    static String unreadable(final IOException ioe) {
+        if (ioe instanceof CharConversionException || ioe instanceof CharacterCodingException) {
+            final String message = ioe.getMessage();
+            return message == null || message.isBlank() ? "the file is not valid UTF-8" : message;
+        }
+        return UNREADABLE;
+    }
+
+    /** The message of the parser. It is never empty, which would mean success. */
+    private static String message(final SAXException sax) {
+        final String message = sax.getMessage();
+        return message == null || message.isBlank() ? "the file is not valid XML" : message;
     }
 
     /**

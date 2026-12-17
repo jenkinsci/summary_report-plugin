@@ -22,13 +22,21 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 -->
 <?jelly escape-by-default='true'?>
-<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
-    <!-- Renders a whole report on the project page. Expects: report (Report), fileErrors, fileErrorHrefIndex, projectname, buildn. -->
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:t="/lib/hudson">
+    <!-- One summary row per report section, laid out like the core rows (icon, title, details), plus one row per
+         file that could not be parsed. Must be placed inside a <table>.
+         Expects: report (Report), fileErrors, fileErrorHrefIndex, projectname, buildn. -->
     <j:forEach var="a" items="${report.section}" indexVar="indexA">
-        <h2 style="color:${a.safeFontColor};">${a.sectionName}</h2>
-        <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentSectionBody.jelly"/>
+        <t:summary icon="symbol-summary-report plugin-summary_report">
+            <div class="summary_report_build">
+                <div class="summary_report_section_title" style="color:${a.safeFontColor};">${a.sectionName}</div>
+                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentSectionBody.jelly"/>
+            </div>
+        </t:summary>
     </j:forEach>
     <j:forEach var="c" items="${fileErrors}">
-        <h2 class="summary_report_error">${c[1]}: <a href="${c[fileErrorHrefIndex]}">${c[5]}</a></h2>
+        <t:summary icon="symbol-warning">
+            <div class="summary_report_build summary_report_error">${c[1]}: <a href="${c[fileErrorHrefIndex]}">${c[5]}</a></div>
+        </t:summary>
     </j:forEach>
 </j:jelly>

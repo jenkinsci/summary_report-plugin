@@ -1016,7 +1016,9 @@ class ParserYamlTest {
     @Test
     void missingFileIsAnError() {
         String error = errorOfFile(tmp.resolve("missing.yaml"));
-        assertTrue(error.contains("missing.yaml"), error);
+        assertEquals("the file could not be read", error);
+        assertFalse(error.contains("missing.yaml"), error);
+        assertFalse(error.contains(tmp.toString()), error);
     }
 
     @Test
