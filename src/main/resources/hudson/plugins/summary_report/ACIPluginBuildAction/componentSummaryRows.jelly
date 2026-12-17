@@ -27,7 +27,7 @@ THE SOFTWARE.
          file that could not be parsed. Must be placed inside a <table>.
          Expects: report (Report), fileErrors, fileErrorHrefIndex, projectname, buildn. -->
     <j:forEach var="a" items="${report.section}" indexVar="indexA">
-        <t:summary icon="symbol-document-text">
+        <t:summary icon="symbol-summary-report plugin-summary_report">
             <div class="summary_report_build">
                 <div class="summary_report_section_title" style="color:${a.safeFontColor};">${a.sectionName}</div>
                 <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentSectionBody.jelly"/>

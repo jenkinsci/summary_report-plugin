@@ -234,6 +234,12 @@ class PipelineTest {
                 titles.add(((DomElement) o).getTextContent().trim());
             }
             assertEquals(List.of("One", "Two"), titles);
+            // each section row uses the plugin's own symbol (the clipboard is the only <rect> in it)
+            assertEquals(
+                    2,
+                    page.getByXPath("//tr[contains(@class,'app-summary')][.//*[contains(@class,"
+                                    + "'summary_report_section_title')]]/td[1]//*[local-name()='rect']")
+                            .size());
             assertTrue(page.getByXPath("//div[contains(@class,'summary_report_build')]//h2")
                     .isEmpty());
             // the label separator is real text, so copying the report keeps "name: value"
