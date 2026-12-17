@@ -22,21 +22,25 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 -->
 <?jelly escape-by-default='true'?>
-<?jelly escape-by-default='true'?>
-<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:t="/lib/hudson">
+    <!-- Each report section is one row of the build summary, laid out like the core rows: icon, title, details. -->
     <link rel="stylesheet" type="text/css" href="${resURL}/plugin/summary_report/css/summary_report.css"/>
     <script type="text/javascript" src="${resURL}/plugin/summary_report/js/summary_report.js"/>
-    <tr>
-        <td colspan="3">
+    <j:set var="report" value="${it.report}"/>
+    <j:set var="projectname" value="${it.jobFullName}"/>
+    <!-- links are relative to the build page -->
+    <j:set var="buildn" value="${null}"/>
+    <j:forEach var="a" items="${report.section}" indexVar="indexA">
+        <t:summary icon="symbol-document-text">
             <div class="summary_report_build">
-                <j:set var="report" value="${it.report}"/>
-                <j:set var="fileErrors" value="${it.fileError}"/>
-                <j:set var="fileErrorHrefIndex" value="${4}"/>
-                <j:set var="projectname" value="${it.jobFullName}"/>
-                <!-- links are relative to the build page -->
-                <j:set var="buildn" value="${null}"/>
-                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentReport.jelly"/>
+                <div class="summary_report_section_title" style="color:${a.safeFontColor};">${a.sectionName}</div>
+                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentSectionBody.jelly"/>
             </div>
-        </td>
-    </tr>
+        </t:summary>
+    </j:forEach>
+    <j:forEach var="c" items="${it.fileError}">
+        <t:summary icon="symbol-warning">
+            <div class="summary_report_build summary_report_error">${c[1]}: <a href="${c[4]}">${c[5]}</a></div>
+        </t:summary>
+    </j:forEach>
 </j:jelly>
