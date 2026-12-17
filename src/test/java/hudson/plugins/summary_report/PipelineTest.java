@@ -174,9 +174,19 @@ class PipelineTest {
     void summaryIsShownOnPipelineProjectPage() throws Exception {
         WorkflowRun b = run("project", "node {\n" + report("r.xml", "Pipeline summary") + "summaryReport 'r.xml'\n}");
         try (JenkinsRule.WebClient wc = j.createWebClient()) {
-            String text = wc.getPage(b.getParent()).asNormalizedText();
+            HtmlPage page = wc.getPage(b.getParent());
+            String text = page.asNormalizedText();
             assertTrue(text.contains("Result of build #1"), text);
             assertEquals(1, occurrences(text, "Pipeline summary"), text);
+            // in the main column as a summary row, not in the floating box next to the trend charts
+            assertEquals(
+                    1,
+                    page.getByXPath("//tr[contains(@class,'app-summary')]"
+                                    + "//*[contains(@class,'summary_report_section_title')]")
+                            .size());
+            assertTrue(page.getByXPath("//div[@style='float:right']//*[contains(@class,'summary_report_build')]")
+                    .isEmpty());
+            assertNotNull(page.getFirstByXPath("//h2//a[contains(@href,'/job/project/1/')]"));
         }
     }
 
