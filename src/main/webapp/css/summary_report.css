@@ -1,10 +1,10 @@
-.summary_report_project h1 {
-  text-align: center;
+/* Job page: same rows as the build page, in the main column (core job summaries use the same table margins) */
+.summary_report_project_caption {
+  margin: 1.5em 0 0.5em;
 }
 
-.summary_report_project {
-  margin-right: 2em;
-  margin-top: 2em;
+.summary_report_project_rows {
+  margin-left: 1em;
 }
 
 .summary_report_field {
