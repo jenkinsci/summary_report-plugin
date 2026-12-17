@@ -69,6 +69,10 @@
       "type": "object",
       "properties": {
         "type": { "const": "table" },
+        "header": {
+          "$ref": "#/definitions/attribute",
+          "description": "Set to true to use the first row as column headers without enabling sorting."
+        },
         "sorttable": {
           "$ref": "#/definitions/attribute",
           "description": "\"yes\" makes the columns sortable; the first row becomes the header."

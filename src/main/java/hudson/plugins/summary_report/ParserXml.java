@@ -221,7 +221,7 @@ public class ParserXml {
                             attributes.getValue("detailcolor"));
                     break;
                 case "table":
-                    builder.startTable(attributes.getValue("sorttable"));
+                    builder.startTable(attributes.getValue("sorttable"), attributes.getValue("header"));
                     break;
                 case "tr":
                     builder.startRow();

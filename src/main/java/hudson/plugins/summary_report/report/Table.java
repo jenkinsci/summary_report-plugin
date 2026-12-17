@@ -33,6 +33,7 @@ public class Table {
     private String status;
     private ArrayList<Tr> trList;
     private String sorttable;
+    private boolean header;
 
     /**
      * Constructor.
@@ -100,6 +101,15 @@ public class Table {
      */
     public void addTr(final Tr tr) {
         this.trList.add(tr);
+    }
+
+    /** @return whether the first row should be rendered as column headers */
+    public boolean isHeader() {
+        return header || isSortable();
+    }
+
+    public void setHeader(final boolean header) {
+        this.header = header;
     }
 
     /** @return whether the table should be rendered sortable */

@@ -531,6 +531,32 @@ class ACIPluginPublisherTest {
     }
 
     @Test
+    void tableHeaderDoesNotEnableSorting() throws Exception {
+        FreeStyleBuild build = buildWithReport(
+                "header",
+                "<section name=\"s\"><table header=\"true\">"
+                        + "<tr><td value=\"Module\"/></tr>"
+                        + "<tr><td value=\"core\"/></tr>"
+                        + "</table></section>",
+                true);
+
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            HtmlPage page = wc.getPage(build);
+            String table = "//table[@class='summary_report_table']";
+
+            List<DomElement> headers = page.getByXPath(table + "/thead/tr/th");
+            assertEquals(1, headers.size());
+            assertEquals("Module", headers.get(0).asNormalizedText().trim());
+
+            List<DomElement> cells = page.getByXPath(table + "/tbody/tr/td");
+            assertEquals(1, cells.size());
+            assertEquals("core", cells.get(0).asNormalizedText().trim());
+
+            assertTrue(page.getByXPath(table + "//a[@class='sortheader']").isEmpty());
+        }
+    }
+
+    @Test
     void sortableTableHeadersAreClickable() throws Exception {
         FreeStyleBuild build = buildWithReport(
                 "sortable",

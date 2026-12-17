@@ -256,6 +256,14 @@ class ParserJsonTest {
     }
 
     @Test
+    void headerDoesNotEnableSorting() throws Exception {
+        Section section = parse(content("{'type':'table','header':true,'rows':[[{'value':'Title'}]]}"));
+        Table table = assertInstanceOf(Table.class, section.getObjectList().get(0));
+        assertTrue(table.isHeader());
+        assertFalse(table.isSortable());
+    }
+
+    @Test
     void cellAttributesAndTextAreRead() throws Exception {
         Section section = parse(content("{'type':'table','sorttable':'yes','rows':[[{'value':'v','bgcolor':'b',"
                 + "'fontcolor':'f','fontattribute':'bold','title':'t','href':'h','align':'right','width':'50',"
@@ -414,7 +422,7 @@ class ParserJsonTest {
                         + "Allowed keys: type, name, value, href, titlecolor, detailcolor, text",
                 content("{'type':'field','colour':'red'}"));
         assertError(
-                "section.content[1]: unknown key 'tr'. Allowed keys: type, sorttable, rows",
+                "section.content[1]: unknown key 'tr'. Allowed keys: type, sorttable, header, rows",
                 content("{'type':'field'},{'type':'table','rows':[],'tr':[]}"));
         assertError(
                 "section.content[0].rows[1][2]: unknown key 'colspan'. "

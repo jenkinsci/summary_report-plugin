@@ -161,10 +161,11 @@ final class SectionBuilder {
     }
 
     /** Start a table. */
-    void startTable(final String sorttable) {
+    void startTable(final String sorttable, final String header) {
         inTable = true;
         table = new Table();
         table.setSorttable(sorttable);
+        table.setHeader(header != null && Boolean.parseBoolean(header.trim()));
     }
 
     /** End the table and attach it to the open accordion, else to the open tab, else to the section. */

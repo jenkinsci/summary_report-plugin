@@ -160,7 +160,7 @@ class SectionBuilderTest {
         builder.startField("Notes", "Free text below comes from a CDATA block", null, null, null);
         builder.endField("Compiled 128 classes in 14.2 s\nPackaged summary_report.hpi (212 KB)");
 
-        builder.startTable("yes");
+        builder.startTable("yes", null);
         builder.startRow();
         cell(builder, "Module", "bold", "left", "200");
         cell(builder, "Tests", "bold", "center", "100");
@@ -176,7 +176,7 @@ class SectionBuilderTest {
         builder.startTab("Performance");
         field(builder, "Average response time", "182 ms", null, null, "green");
         field(builder, "95th percentile", "420 ms", null, null, "#b45309");
-        builder.startTable(null);
+        builder.startTable(null, null);
         builder.startRow();
         cell(builder, "Endpoint", "bold", null, null);
         cell(builder, "Requests/s", "bold", "right", null);
@@ -309,7 +309,7 @@ class SectionBuilderTest {
         builder.startSection(null, null, null, null);
         builder.startField(null, null, null, null, null);
         builder.endField(null);
-        builder.startTable(null);
+        builder.startTable(null, null);
         builder.startRow();
         builder.startCell(null, null, null, null, null, null, null, null);
         builder.endCell(null);
@@ -381,7 +381,7 @@ class SectionBuilderTest {
         builder.startSection("Text", null, null, null);
         builder.startField("field", null, null, null, null);
         builder.endField("field text");
-        builder.startTable(null);
+        builder.startTable(null, null);
         builder.startRow();
         builder.startCell("cell", null, null, null, null, null, null, null);
         builder.endCell("cell text");
@@ -407,7 +407,7 @@ class SectionBuilderTest {
         builder.endField(null);
         assertFalse(builder.expectsText());
 
-        builder.startTable(null);
+        builder.startTable(null, null);
         assertFalse(builder.expectsText());
         builder.startRow();
         assertFalse(builder.expectsText());
@@ -423,7 +423,7 @@ class SectionBuilderTest {
         builder.startSection("Accordion", null, null, null);
         builder.startAccordion("Details");
         field(builder, "inner", "inside the accordion");
-        builder.startTable(null);
+        builder.startTable(null, null);
         builder.endTable();
         builder.endAccordion();
         builder.endSection();
@@ -480,7 +480,7 @@ class SectionBuilderTest {
     void rowAfterAClosedTableIsDropped() {
         SectionBuilder builder = new SectionBuilder();
         builder.startSection("Lenient", null, null, null);
-        builder.startTable(null);
+        builder.startTable(null, null);
         builder.startRow();
         cell(builder, "kept", null, null, null);
         builder.endRow();
@@ -502,7 +502,7 @@ class SectionBuilderTest {
     void strayCellIsDropped() {
         SectionBuilder builder = new SectionBuilder();
         builder.startSection("Lenient", null, null, null);
-        builder.startTable(null);
+        builder.startTable(null, null);
         cell(builder, "stray", null, null, null);
         builder.endTable();
         builder.endSection();
@@ -517,7 +517,7 @@ class SectionBuilderTest {
     void cellAfterAClosedRowIsDropped() {
         SectionBuilder builder = new SectionBuilder();
         builder.startSection("Lenient", null, null, null);
-        builder.startTable(null);
+        builder.startTable(null, null);
         builder.startRow();
         cell(builder, "kept", null, null, null);
         builder.endRow();

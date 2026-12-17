@@ -410,6 +410,21 @@ class ParserYamlTest {
     }
 
     @Test
+    void headerDoesNotEnableSorting() throws Exception {
+        Section section = parse("""
+                section:
+                  content:
+                    - type: table
+                      header: true
+                      rows:
+                        - - value: Title
+                """);
+        Table table = assertInstanceOf(Table.class, section.getObjectList().get(0));
+        assertTrue(table.isHeader());
+        assertFalse(table.isSortable());
+    }
+
+    @Test
     void numbersAndBooleansBecomeTheirSourceText() throws Exception {
         Section section = parse("""
                 section:
@@ -568,7 +583,7 @@ class ParserYamlTest {
                         + "Allowed keys: type, name, value, href, titlecolor, detailcolor, text",
                 content("{'type':'field','colour':'red'}"));
         assertError(
-                "section.content[1]: unknown key 'tr'. Allowed keys: type, sorttable, rows",
+                "section.content[1]: unknown key 'tr'. Allowed keys: type, sorttable, header, rows",
                 content("{'type':'field'},{'type':'table','rows':[],'tr':[]}"));
         assertError(
                 "section.content[0].rows[1][2]: unknown key 'colspan'. "
@@ -591,7 +606,7 @@ class ParserYamlTest {
 
     @Test
     void unknownKeyIsAnErrorInBlockStyle() throws Exception {
-        assertError("section.content[1]: unknown key 'tr'. Allowed keys: type, sorttable, rows", """
+        assertError("section.content[1]: unknown key 'tr'. Allowed keys: type, sorttable, header, rows", """
                 section:
                   content:
                     - type: field
