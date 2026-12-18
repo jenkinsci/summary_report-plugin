@@ -29,6 +29,9 @@ import java.io.CharConversionException;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.CharacterCodingException;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.xml.XMLConstants;
@@ -36,6 +39,7 @@ import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParser;
 import javax.xml.parsers.SAXParserFactory;
 import org.xml.sax.Attributes;
+import org.xml.sax.Locator;
 import org.xml.sax.SAXException;
 import org.xml.sax.SAXNotRecognizedException;
 import org.xml.sax.SAXNotSupportedException;
@@ -46,7 +50,9 @@ import org.xml.sax.helpers.DefaultHandler;
  * XML Parser Class.
  *
  * <p>Report files come from builds and are untrusted. The parser therefore refuses DOCTYPE
- * declarations, which disables external entities (XXE) and entity expansion attacks.
+ * declarations, which disables external entities (XXE) and entity expansion attacks. As for a JSON or YAML
+ * report, the size of the file is limited to {@link ParserTree#MAX_BYTES} (1 MiB) and the nesting of the
+ * elements, known or not, to {@link ParserTree#MAX_DEPTH} (16). A larger file is not parsed.
  */
 public class ParserXml {
 
@@ -92,6 +98,11 @@ public class ParserXml {
      */
     public String parse() {
         try {
+            final long size = Files.size(Path.of(xmlPath));
+            if (size > ParserTree.MAX_BYTES) {
+                return "the file is " + size + " bytes, the limit for an XML report is " + ParserTree.MAX_BYTES
+                        + " bytes (1 MiB)";
+            }
             final SAXParser parseur = newSecureFactory().newSAXParser();
             final Analyse gestionnaire = new Analyse();
             parseur.parse(new File(xmlPath), gestionnaire);
@@ -109,6 +120,10 @@ public class ParserXml {
             // the message of the exception has the absolute path of the file
             LOGGER.log(Level.FINE, ioe, () -> "Cannot read the report " + xmlPath);
             return unreadable(ioe);
+        } catch (InvalidPathException ipe) {
+            // the message of the exception repeats the path it was given
+            LOGGER.log(Level.FINE, ipe, () -> "Cannot read the report " + xmlPath);
+            return UNREADABLE;
         }
         return "";
     }
@@ -147,11 +162,28 @@ public class ParserXml {
         private final StringBuilder tmpText = new StringBuilder();
         private final StringBuilder pendingSpace = new StringBuilder();
 
+        /** The number of elements that are open, known or not. */
+        private int depth;
+
+        /** Where the parser is in the file, or {@code null} if the parser did not say. */
+        private Locator locator;
+
         /**
          * Main entry point.
          */
         public Analyse() {
             super();
+        }
+
+        @Override
+        public void setDocumentLocator(final Locator documentLocator) {
+            this.locator = documentLocator;
+        }
+
+        /** The error for an element that is nested deeper than {@link ParserTree#MAX_DEPTH}. */
+        private SAXException tooDeep() {
+            final String message = "the report is nested deeper than " + ParserTree.MAX_DEPTH + " elements";
+            return locator == null ? new SAXException(message) : new SAXParseException(message, locator);
         }
 
         @Override
@@ -189,6 +221,7 @@ public class ParserXml {
 
         @Override
         public void endElement(final String uri, final String localName, final String qName) throws SAXException {
+            depth--;
             switch (qName) {
                 case "section":
                     builder.endSection();
@@ -229,6 +262,10 @@ public class ParserXml {
         public void startElement(
                 final String uri, final String localName, final String qName, final Attributes attributes)
                 throws SAXException {
+            if (depth >= ParserTree.MAX_DEPTH) {
+                throw tooDeep();
+            }
+            depth++;
             switch (qName) {
                 case "section":
                     builder.startSection(

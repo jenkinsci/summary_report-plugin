@@ -545,4 +545,117 @@ class ParserXmlTest {
         handler.endElement("", "", "section");
         assertEquals("a b", ((Field) handler.getSection().getObjectList().get(0)).getCdata());
     }
+
+    @Test
+    void invalidPathErrorDoesNotHaveThePath() {
+        ParserXml parser = new ParserXml("secret\0report.xml");
+        String error = parser.parse();
+        assertEquals("the file could not be read", error);
+        assertNull(parser.result());
+    }
+
+    private Path writeBytes(String name, String xml, long size) throws IOException {
+        Path file = tmp.resolve(name);
+        Files.writeString(file, xml + " ".repeat((int) size - xml.length()), StandardCharsets.UTF_8);
+        assertEquals(size, Files.size(file));
+        return file;
+    }
+
+    @Test
+    void fileAtTheSizeLimitIsRead() throws Exception {
+        assertEquals(1048576L, ParserTree.MAX_BYTES);
+        Path file = writeBytes("at-limit.xml", "<section name=\"big\"/>", ParserTree.MAX_BYTES);
+        ParserXml parser = new ParserXml(file.toString());
+
+        assertEquals("", parser.parse());
+        assertEquals("big", parser.result().getSectionName());
+    }
+
+    @Test
+    void fileOverTheSizeLimitIsRefused() throws Exception {
+        Path file = writeBytes("over-limit.xml", "<section name=\"big\"/>", ParserTree.MAX_BYTES + 1);
+        ParserXml parser = new ParserXml(file.toString());
+
+        assertEquals("the file is 1048577 bytes, the limit for an XML report is 1048576 bytes (1 MiB)", parser.parse());
+        assertNull(parser.result());
+    }
+
+    @Test
+    void fileOverTheSizeLimitIsRefusedBeforeItIsParsed() throws Exception {
+        // the same broken XML in a small file is a parse error with a position
+        String broken = "<section name=\"big\"><field name=\"f\" </sec";
+        assertTrue(parserFor(broken).parse().startsWith("line 1, column "));
+
+        Path file = writeBytes("over-limit-broken.xml", broken, ParserTree.MAX_BYTES + 1);
+        ParserXml parser = new ParserXml(file.toString());
+
+        assertEquals("the file is 1048577 bytes, the limit for an XML report is 1048576 bytes (1 MiB)", parser.parse());
+        assertNull(parser.result());
+    }
+
+    /** A section with other elements nested in it, one in the other: {@code elements} elements in all. */
+    private static String nested(int elements, String name) {
+        return "<section name=\"deep\">" + ("<" + name + ">").repeat(elements - 1)
+                + ("</" + name + ">").repeat(elements - 1) + "</section>";
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"x", "accordion", "section"})
+    void nestingUpToTheDepthLimitIsRead(String name) throws Exception {
+        assertEquals(16, ParserTree.MAX_DEPTH);
+        ParserXml parser = parserFor(nested(ParserTree.MAX_DEPTH, name));
+
+        assertEquals("", parser.parse());
+        assertNotNull(parser.result());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"x", "accordion", "section"})
+    void nestingOverTheDepthLimitIsRefused(String name) throws Exception {
+        ParserXml parser = parserFor(nested(ParserTree.MAX_DEPTH + 1, name));
+        String error = parser.parse();
+
+        assertTrue(error.matches("line 1, column \\d+: the report is nested deeper than 16 elements"), error);
+        assertNull(parser.result());
+    }
+
+    @Test
+    void veryDeepNestingIsRefused() throws Exception {
+        ParserXml parser = parserFor(nested(5000, "x"));
+        String error = assertTimeoutPreemptively(Duration.ofSeconds(5), parser::parse);
+
+        assertTrue(error.matches("line 1, column \\d+: the report is nested deeper than 16 elements"), error);
+        assertNull(parser.result());
+    }
+
+    @Test
+    void closedElementsDoNotCountForTheDepthLimit() throws Exception {
+        // 16 levels deep, many times: the count goes down when an element ends
+        String siblings = "<x/>".repeat(100);
+        String xml = "<section name=\"wide\">" + ("<a>".repeat(14) + siblings + "</a>".repeat(14)).repeat(20)
+                + "<field name=\"f\" value=\"v\"/></section>";
+        ParserXml parser = parserFor(xml);
+
+        assertEquals("", parser.parse());
+        assertEquals("wide", parser.result().getSectionName());
+        assertEquals(1, parser.result().getObjectList().size());
+
+        // one level more inside the same shape is refused
+        String tooDeep =
+                "<section name=\"wide\">" + "<a>".repeat(14) + "<x/><x><y/></x>" + "</a>".repeat(14) + "</section>";
+        String error = parserFor(tooDeep).parse();
+        assertTrue(error.matches("line 1, column \\d+: the report is nested deeper than 16 elements"), error);
+    }
+
+    @Test
+    void depthLimitWithoutLocatorGivesThePlainMessage() throws Exception {
+        ParserXml.Analyse handler = new ParserXml.Analyse();
+        for (int i = 0; i < ParserTree.MAX_DEPTH; i++) {
+            handler.startElement("", "", "x", new AttributesImpl());
+        }
+        SAXException refused =
+                assertThrows(SAXException.class, () -> handler.startElement("", "", "x", new AttributesImpl()));
+        assertEquals(SAXException.class, refused.getClass());
+        assertEquals("the report is nested deeper than 16 elements", refused.getMessage());
+    }
 }
