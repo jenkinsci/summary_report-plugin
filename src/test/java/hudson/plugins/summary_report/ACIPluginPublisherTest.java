@@ -26,6 +26,7 @@ package hudson.plugins.summary_report;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import hudson.Launcher;
@@ -109,23 +110,49 @@ class ACIPluginPublisherTest {
 
         ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
         assertNotNull(action);
+        assertSame(build, action.getBuild());
         assertTrue(action.getFileError().isEmpty());
+
         List<Section> sections = action.getReport().getSection();
         assertEquals(1, sections.size());
         assertEquals("Session1", sections.get(0).getSectionName());
+
         Field field = (Field) sections.get(0).getObjectList().get(0);
         assertEquals("Field1", field.getFieldName());
         assertEquals("Field1 succeeded", field.getFieldValue());
 
-        // the report survives a reload from disk (build.xml)
+        // The action persists its report data without serializing the build reference.
+        String buildXml = Files.readString(new File(build.getRootDir(), "build.xml").toPath(), StandardCharsets.UTF_8);
+        String actionTag = "<hudson.plugins.summary__report.ACIPluginBuildAction>";
+        String actionEndTag = "</hudson.plugins.summary__report.ACIPluginBuildAction>";
+        int actionStart = buildXml.indexOf(actionTag);
+        int actionEnd = buildXml.indexOf(actionEndTag, actionStart);
+        assertTrue(actionStart >= 0 && actionEnd > actionStart, "Persisted action not found");
+        String actionXml = buildXml.substring(actionStart, actionEnd);
+        assertFalse(actionXml.contains("<build"), "Build reference must not be serialized");
+
+        // Simulate build.xml written by the previous plugin version.
+        String legacyActionXml = actionTag
+                + "\n    <build class=\"build\" reference=\"../../..\"/>\n"
+                + actionXml.substring(actionTag.length());
+
+        String legacyBuildXml = buildXml.replace(actionXml + actionEndTag, legacyActionXml + actionEndTag);
+        assertTrue(legacyBuildXml.contains("<build class=\"build\" reference=\"../../..\"/>"));
+
+        Files.writeString(new File(build.getRootDir(), "build.xml").toPath(), legacyBuildXml, StandardCharsets.UTF_8);
+
+        // Reload the persisted action, then exercise the RunAction2 load callback.
+        // Clear the in-memory reference to verify that the legacy XML does not restore it.
+        java.lang.reflect.Field buildField = ACIPluginBuildAction.class.getDeclaredField("build");
+        buildField.setAccessible(true);
+        buildField.set(action, null);
         build.reload();
-        assertEquals(
-                "Session1",
-                build.getAction(ACIPluginBuildAction.class)
-                        .getReport()
-                        .getSection()
-                        .get(0)
-                        .getSectionName());
+
+        ACIPluginBuildAction reloadedAction = build.getAction(ACIPluginBuildAction.class);
+        assertNotNull(reloadedAction);
+        assertSame(build, reloadedAction.getBuild());
+
+        assertEquals("Session1", reloadedAction.getReport().getSection().get(0).getSectionName());
     }
 
     @Test
@@ -524,7 +551,6 @@ class ACIPluginPublisherTest {
             HtmlPage projectPage = wc.getPage(build.getParent());
             assertTrue(projectPage.asNormalizedText().contains("Result of build #1"));
             assertNoUnsafeMarkup(projectPage);
-            // relative links on the project page point into the build
             assertNotNull(projectPage.getAnchorByHref("1/artifact/report.json"));
             assertNotNull(projectPage.getAnchorByHref("https://www.jenkins.io/"));
         }

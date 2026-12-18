@@ -40,6 +40,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import javax.xml.parsers.ParserConfigurationException;
+import jenkins.model.RunAction2;
 import jenkins.tasks.SimpleBuildStep;
 import org.kohsuke.stapler.StaplerProxy;
 import org.xml.sax.SAXException;
@@ -47,8 +48,8 @@ import org.xml.sax.SAXException;
 /**
  * Class describing action performed on build page.
  */
-@SuppressFBWarnings(value = "SE_BAD_FIELD", justification = "need to be fixed")
-public class ACIPluginBuildAction implements Action, Serializable, StaplerProxy, SimpleBuildStep.LastBuildAction {
+public class ACIPluginBuildAction
+        implements Action, Serializable, StaplerProxy, SimpleBuildStep.LastBuildAction, RunAction2 {
 
     /**
      * Id of the class.
@@ -59,12 +60,19 @@ public class ACIPluginBuildAction implements Action, Serializable, StaplerProxy,
      */
     public static final String URL_NAME = "aciResult";
 
-    private Run<?, ?> build;
+    @SuppressFBWarnings(
+            value = "SE_TRANSIENT_FIELD_NOT_RESTORED",
+            justification = "Restored by RunAction2.onAttached and RunAction2.onLoad")
+    private transient Run<?, ?> build;
 
     @SuppressFBWarnings(value = "UWF_UNWRITTEN_FIELD", justification = "deserialized from build.xml by XStream")
     private String result;
 
+    @SuppressFBWarnings(
+            value = "SE_BAD_FIELD",
+            justification = "Persisted by Jenkins XStream in build.xml, not Java serialization")
     private Report report;
+
     private ArrayList<ArrayList<String>> fileError;
 
     /**
@@ -78,6 +86,16 @@ public class ACIPluginBuildAction implements Action, Serializable, StaplerProxy,
      * plugin versions, in which case the job's publisher configuration decides.
      */
     private Boolean shownOnProjectPage;
+
+    @Override
+    public void onAttached(Run<?, ?> run) {
+        this.build = run;
+    }
+
+    @Override
+    public void onLoad(Run<?, ?> run) {
+        this.build = run;
+    }
 
     /**
      * Constructor.
