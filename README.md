@@ -174,6 +174,7 @@ Rows are `<tr>` elements and cells are `<td>` elements. Every row should have th
 
 | `<table>` attribute | Description                                                                                  |
 |---------------------|----------------------------------------------------------------------------------------------|
+| `header`            | `yes` or `true` renders the first row as column headers without enabling sorting.                      |
 | `sorttable`         | `yes` makes the columns sortable. The first row becomes the header; click a header to sort.  |
 
 | `<td>` attribute | Description                                                          |

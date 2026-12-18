@@ -25,41 +25,31 @@ THE SOFTWARE.
 <?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
     <!-- Expects: b (Table), buildn. Sorting uses the 'sortable' support built into Jenkins core. -->
-    <j:choose>
-        <j:when test="${b.sortable and b.trList.size() > 0}">
-            <table class="summary_report_table sortable">
-                <thead>
-                    <j:set var="headerCell" value="${true}"/>
-                    <tr>
-                        <j:forEach var="p" items="${b.trList.get(0).tdList}">
+    <j:set var="hasHeader" value="${b.header and b.trList.size() > 0}"/>
+    <table class="${hasHeader and b.sortable ? 'summary_report_table sortable' : 'summary_report_table'}">
+        <j:if test="${hasHeader}">
+            <thead>
+                <j:set var="headerCell" value="${true}"/>
+                <tr>
+                    <j:forEach var="p" items="${b.trList.get(0).tdList}">
+                        <th scope="col" style="width:${p.safeWidth}; background-color:${p.safeBgColor};" title="${p.title}" align="${p.safeAlign}">
                             <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentCell.jelly"/>
-                        </j:forEach>
-                    </tr>
-                </thead>
-                <j:set var="headerCell" value="${false}"/>
-                <tbody>
-                    <j:forEach var="o" items="${b.trList}" begin="1">
-                        <tr>
-                            <j:forEach var="p" items="${o.tdList}">
-                                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentCell.jelly"/>
-                            </j:forEach>
-                        </tr>
+                        </th>
                     </j:forEach>
-                </tbody>
-            </table>
-        </j:when>
-        <j:otherwise>
-            <table class="summary_report_table">
-                <tbody>
-                    <j:forEach var="o" items="${b.trList}">
-                        <tr>
-                            <j:forEach var="p" items="${o.tdList}">
-                                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentCell.jelly"/>
-                            </j:forEach>
-                        </tr>
+                </tr>
+            </thead>
+        </j:if>
+        <j:set var="headerCell" value="${false}"/>
+        <tbody>
+            <j:forEach var="o" items="${b.trList}" begin="${hasHeader ? 1 : 0}">
+                <tr>
+                    <j:forEach var="p" items="${o.tdList}">
+                        <td style="width:${p.safeWidth}; background-color:${p.safeBgColor};" title="${p.title}" align="${p.safeAlign}">
+                            <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentCell.jelly"/>
+                        </td>
                     </j:forEach>
-                </tbody>
-            </table>
-        </j:otherwise>
-    </j:choose>
+                </tr>
+            </j:forEach>
+        </tbody>
+    </table>
 </j:jelly>

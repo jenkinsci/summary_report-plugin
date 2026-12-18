@@ -80,7 +80,7 @@ abstract class ParserTree {
     private static final List<String> SECTION_KEYS = List.of("name", "fontcolor", "content");
     private static final List<String> FIELD_KEYS =
             List.of("type", "name", "value", "href", "titlecolor", "detailcolor", "text");
-    private static final List<String> TABLE_KEYS = List.of("type", "sorttable", "rows");
+    private static final List<String> TABLE_KEYS = List.of("type", "sorttable", "header", "rows");
     private static final List<String> CELL_KEYS =
             List.of("value", "bgcolor", "fontcolor", "fontattribute", "title", "href", "align", "width", "text");
     private static final List<String> TABS_KEYS = List.of("type", "tabs");
@@ -417,7 +417,7 @@ abstract class ParserTree {
         final Node rows = required(path, table, "rows");
         final String rowsPath = path + ".rows";
         require(rowsPath, Kind.ARRAY, rows);
-        builder.startTable(attribute(path, table, "sorttable"));
+        builder.startTable(attribute(path, table, "sorttable"), attribute(path, table, "header"));
         for (int r = 0; r < rows.items.size(); r++) {
             final Node row = rows.items.get(r);
             final String rowPath = rowsPath + "[" + r + "]";

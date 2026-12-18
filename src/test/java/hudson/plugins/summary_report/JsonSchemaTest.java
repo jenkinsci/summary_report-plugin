@@ -285,6 +285,7 @@ class JsonSchemaTest {
                 // ---- table
                 valid("table without rows in the list", content("{'type':'table','rows':[]}")),
                 valid("table with an empty row", content("{'type':'table','sorttable':'yes','rows':[[]]}")),
+                valid("table with a header", content("{'type':'table','header':true,'rows':[[{'value':'Title'}]]}")),
                 valid("table with sorttable as a boolean", content("{'type':'table','sorttable':true,'rows':[]}")),
                 valid("rows before the type", content("{'rows':[[{'value':'v'}]],'type':'table'}")),
                 invalid("table without rows", content("{'type':'table'}")),

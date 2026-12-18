@@ -24,23 +24,21 @@ THE SOFTWARE.
 <?jelly escape-by-default='true'?>
 <?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
-    <!-- One table cell. Expects: p (Td), buildn (link prefix, may be null), headerCell (true in a sortable header row).
-         All attribute values are sanitized. Cells without a link use a span: Jenkins core wraps sortable header
-         cells in its own link, and nested links would break sorting. -->
-    <td style="width:${p.safeWidth}; background-color:${p.safeBgColor};" title="${p.title}" align="${p.safeAlign}">
-        <j:if test="${p.tdValue != null}">
-            <j:set var="cellHref" value="${headerCell ? null : p.resolveHref(buildn)}"/>
-            <j:choose>
-                <j:when test="${cellHref != null}">
-                    <a style="color:${p.safeFontColor}; font-weight:${p.safeFontAttribute};" href="${cellHref}">${p.tdValue}</a>
-                </j:when>
-                <j:otherwise>
-                    <span style="color:${p.safeFontColor}; font-weight:${p.safeFontAttribute};">${p.tdValue}</span>
-                </j:otherwise>
-            </j:choose>
-        </j:if>
-        <j:if test="${p.cdata != null}">
-            <pre style="color:${p.safeFontColor}; font-weight:${p.safeFontAttribute};">${p.cdata}</pre>
-        </j:if>
-    </td>
+    <!-- One table cell. Expects: p (Td), b (Table), buildn (link prefix, may be null),
+     headerCell (true in a header row).
+     Jenkins wraps sortable headers in links, so suppress links only in those cells. -->
+    <j:if test="${p.tdValue != null}">
+        <j:set var="cellHref" value="${headerCell and b.sortable ? null : p.resolveHref(buildn)}"/>
+        <j:choose>
+            <j:when test="${cellHref != null}">
+                <a style="color:${p.safeFontColor}; font-weight:${p.safeFontAttribute};" href="${cellHref}">${p.tdValue}</a>
+            </j:when>
+            <j:otherwise>
+                <span style="color:${p.safeFontColor}; font-weight:${p.safeFontAttribute};">${p.tdValue}</span>
+            </j:otherwise>
+        </j:choose>
+    </j:if>
+    <j:if test="${p.cdata != null}">
+        <pre style="color:${p.safeFontColor}; font-weight:${p.safeFontAttribute};">${p.cdata}</pre>
+    </j:if>
 </j:jelly>
