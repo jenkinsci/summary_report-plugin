@@ -174,9 +174,19 @@ class PipelineTest {
     void summaryIsShownOnPipelineProjectPage() throws Exception {
         WorkflowRun b = run("project", "node {\n" + report("r.xml", "Pipeline summary") + "summaryReport 'r.xml'\n}");
         try (JenkinsRule.WebClient wc = j.createWebClient()) {
-            String text = wc.getPage(b.getParent()).asNormalizedText();
+            HtmlPage page = wc.getPage(b.getParent());
+            String text = page.asNormalizedText();
             assertTrue(text.contains("Result of build #1"), text);
             assertEquals(1, occurrences(text, "Pipeline summary"), text);
+            // in the main column as a summary row, not in the floating box next to the trend charts
+            assertEquals(
+                    1,
+                    page.getByXPath("//tr[contains(@class,'app-summary')]"
+                                    + "//*[contains(@class,'summary_report_section_title')]")
+                            .size());
+            assertTrue(page.getByXPath("//div[@style='float:right']//*[contains(@class,'summary_report_build')]")
+                    .isEmpty());
+            assertNotNull(page.getFirstByXPath("//h2//a[contains(@href,'/job/project/1/')]"));
         }
     }
 
@@ -224,6 +234,12 @@ class PipelineTest {
                 titles.add(((DomElement) o).getTextContent().trim());
             }
             assertEquals(List.of("One", "Two"), titles);
+            // each section row uses the plugin's own symbol (the clipboard is the only <rect> in it)
+            assertEquals(
+                    2,
+                    page.getByXPath("//tr[contains(@class,'app-summary')][.//*[contains(@class,"
+                                    + "'summary_report_section_title')]]/td[1]//*[local-name()='rect']")
+                            .size());
             assertTrue(page.getByXPath("//div[contains(@class,'summary_report_build')]//h2")
                     .isEmpty());
             // the label separator is real text, so copying the report keeps "name: value"

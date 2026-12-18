@@ -22,23 +22,26 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 -->
 <?jelly escape-by-default='true'?>
-<?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
-    <j:set var="lastBuild" value="${from.lastFinishedBuild}"/>
-    <j:if test="${from.shownOnProjectPage and lastBuild != null}">
+    <!-- Job page: the summary of the latest finished build, in the main column under the other job summaries
+         (it used to be a floating box, which put a long report in the narrow right column next to the trend charts). -->
+    <j:set var="lastBuild" value="${it.lastFinishedBuild}"/>
+    <j:if test="${it.shownOnProjectPage and lastBuild != null}">
         <link rel="stylesheet" type="text/css" href="${resURL}/plugin/summary_report/css/summary_report.css"/>
         <script type="text/javascript" src="${resURL}/plugin/summary_report/js/summary_report.js"/>
         <div class="summary_report_project">
-            <h1>Result of build #${lastBuild.number}</h1>
-            <j:set var="report" value="${from.report}"/>
-            <j:set var="fileErrors" value="${from.fileError}"/>
+            <h2 class="summary_report_project_caption">
+                Result of${' '}<a href="${rootURL}/${lastBuild.url}">build #${lastBuild.number}</a>
+            </h2>
+            <j:set var="report" value="${it.report}"/>
+            <j:set var="fileErrors" value="${it.fileError}"/>
             <j:set var="fileErrorHrefIndex" value="${3}"/>
-            <j:set var="projectname" value="${from.jobFullName}"/>
-            <!-- links are relative to the build page, the project page is one level up -->
+            <j:set var="projectname" value="${it.jobFullName}"/>
+            <!-- links are relative to the build page, the job page is one level up -->
             <j:set var="buildn" value="${lastBuild.number}/"/>
-            <j:if test="${report != null}">
-                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentReport.jelly"/>
-            </j:if>
+            <table class="summary_report_project_rows">
+                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentSummaryRows.jelly"/>
+            </table>
         </div>
     </j:if>
 </j:jelly>

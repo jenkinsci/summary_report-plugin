@@ -37,7 +37,8 @@ Your build writes one or more small XML files. The plugin turns them into fields
 
 ## Features
 
-- Rich summary on the **build page**, and optionally on the **project page** (latest completed build).
+- Rich summary on the **build page**, and optionally on the **project page** (latest completed build). Each report
+  section is shown as a row of the page's summary, next to the artifacts and test results, with its own icon.
 - Building blocks: **fields** (label and value, optional link), **tables** (colors, alignment, tooltips, links, optional sorting), **tabs** and **collapsible accordions**.
 - Any number of report files per build, one section per file. Works in Freestyle and Pipeline jobs, including
   several stages publishing to the same summary.
@@ -65,7 +66,7 @@ Your build writes one or more small XML files. The plugin turns them into fields
    ![Summary report on the build page](docs/images/build-page.png)
 
    If **Show on Project Page** is checked, the project page shows the summary of the latest completed build
-   (see the screenshot at the top).
+   below the job's other summaries, with a link to that build (see the screenshot at the top).
 
 ### Pipeline jobs
 
@@ -136,9 +137,9 @@ which are displayed in document order.
 
 ### Section
 
-| Attribute   | Description                                     |
-|-------------|-------------------------------------------------|
-| `name`      | Title shown above the section.                  |
+| Attribute   | Description                                           |
+|-------------|-------------------------------------------------------|
+| `name`      | Title of the section, shown at the top of its row.    |
 | `fontcolor` | Title color, see [colors](#allowed-attribute-values). |
 
 ### Field
