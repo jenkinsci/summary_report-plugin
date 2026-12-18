@@ -371,6 +371,7 @@ Report files come from builds and are treated as untrusted input:
 - Links accept only `http://`, `https://`, `mailto:` and relative URLs. Other schemes such as `javascript:`, `data:` or `ftp:` are dropped.
 - Style attributes accept only the [allowed values](#allowed-attribute-values).
 - Files with a `DOCTYPE` declaration are rejected. This protects against XXE and entity expansion attacks.
+- An XML report can be at most **1 MiB**, and its elements can be nested at most **16** levels deep. These are the limits of JSON and YAML reports.
 - The plugin uses no inline JavaScript and bundles no third-party JavaScript libraries.
 
 Please report security issues privately as described in the
