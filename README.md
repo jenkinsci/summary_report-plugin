@@ -235,14 +235,18 @@ but not other tabs or accordions.
 
 A collapsible block. It is closed by default and can contain **fields and tables**, but not tabs or other accordions.
 
-| Attribute | Description                  |
-|-----------|------------------------------|
-| `name`    | Title of the accordion.      |
+| Attribute | Description                                                                                         |
+|-----------|-----------------------------------------------------------------------------------------------------|
+| `name`    | Title of the accordion.                                                                             |
+| `open`    | `yes` or `true` shows the accordion open when the page loads. A reader who closes it finds it closed the next time. |
 
 ```xml
 <accordion name="Environment details">
   <field name="Agent" value="linux-amd64-07"/>
   <field name="JDK" value="Temurin 21.0.5"/>
+</accordion>
+<accordion name="Failed tests" open="yes">
+  <field name="LoginTest" value="timed out after 30 s"/>
 </accordion>
 ```
 

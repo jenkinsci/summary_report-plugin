@@ -108,10 +108,11 @@ final class SectionBuilder {
     }
 
     /** Start an accordion. */
-    void startAccordion(final String name) {
+    void startAccordion(final String name, final String open) {
         inAccordion = true;
         accordion = new Accordion();
         accordion.setAccordionName(name);
+        accordion.setOpen(open);
     }
 
     /** End the accordion and attach it to the section. */

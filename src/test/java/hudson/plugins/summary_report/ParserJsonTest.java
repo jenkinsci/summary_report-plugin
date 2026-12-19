@@ -367,6 +367,22 @@ class ParserJsonTest {
     }
 
     @Test
+    void accordionOpenIsRead() throws Exception {
+        Section section = parse(content("{'type':'accordion','open':'yes'},{'type':'accordion','open':true},"
+                + "{'type':'accordion','open':' TRUE '},{'type':'accordion'},{'type':'accordion','open':'no'},"
+                + "{'type':'accordion','open':false}"));
+
+        List<Object> objects = section.getObjectList();
+        assertEquals(6, objects.size());
+        assertTrue(assertInstanceOf(Accordion.class, objects.get(0)).isOpen());
+        assertTrue(assertInstanceOf(Accordion.class, objects.get(1)).isOpen());
+        assertTrue(assertInstanceOf(Accordion.class, objects.get(2)).isOpen());
+        assertFalse(assertInstanceOf(Accordion.class, objects.get(3)).isOpen());
+        assertFalse(assertInstanceOf(Accordion.class, objects.get(4)).isOpen());
+        assertFalse(assertInstanceOf(Accordion.class, objects.get(5)).isOpen());
+    }
+
+    @Test
     void numbersAndBooleansBecomeTheirSourceText() throws Exception {
         Section section = parse(content("{'type':'field','name':412,'value':1.50,'text':false},"
                 + "{'type':'table','sorttable':true,'rows':[[{'value':-1e3,'width':200}]]}"));
@@ -435,7 +451,7 @@ class ParserJsonTest {
                 "section.content[0].tabs[1]: unknown key 'type'. Allowed keys: name, content",
                 content("{'type':'tabs','tabs':[{},{'type':'tab'}]}"));
         assertError(
-                "section.content[0]: unknown key 'rows'. Allowed keys: type, name, content",
+                "section.content[0]: unknown key 'rows'. Allowed keys: type, name, open, content",
                 content("{'type':'accordion','rows':[]}"));
         assertError(
                 "section.content[0].content[0]: unknown key 'rows'. "
