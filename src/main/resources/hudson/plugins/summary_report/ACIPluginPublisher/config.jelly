@@ -29,15 +29,12 @@ THE SOFTWARE.
 		 xmlns:t="/lib/hudson" 
 		 xmlns:f="/lib/form" 
 		 xmlns:u="/util">
-		 <f:entry title="Files to parse"
-			description="ex : artifacts/log/*.xml. JSON (.json) and YAML (.yml, .yaml) reports are accepted too.">
-			<f:textbox field="name" />
-		</f:entry>
-                <f:entry
-                       title="Show on Project Page"
-                       field="shownOnProjectPage"
-                       description="By default, the reports are shown on the Project Page and on the Results Page. Unselect to display only on the Results Page."
-                       >
-                       <f:checkbox />
-               </f:entry>
+  <f:entry title="Files to parse" field="name"
+           description="Comma-separated Ant patterns, relative to the archived artifacts, for example reports/*.xml. XML, JSON and YAML files are read.">
+    <f:textbox/>
+  </f:entry>
+  <f:entry title="Show on Project Page" field="shownOnProjectPage"
+           description="Show the summary on the project page as well as on the build page. Clear it to show it on the build page only.">
+    <f:checkbox/>
+  </f:entry>
 </j:jelly>
