@@ -31,19 +31,15 @@ import hudson.model.Run;
 import hudson.plugins.summary_report.report.Report;
 import hudson.plugins.summary_report.report.Section;
 import java.io.File;
-import java.io.IOException;
 import java.io.Serializable;
-import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
-import javax.xml.parsers.ParserConfigurationException;
 import jenkins.model.RunAction2;
 import jenkins.tasks.SimpleBuildStep;
 import org.kohsuke.stapler.StaplerProxy;
-import org.xml.sax.SAXException;
 
 /**
  * Class describing action performed on build page.
@@ -104,19 +100,8 @@ public class ACIPluginBuildAction
      *            The current build
      * @param files
      *            The report files, relative to the artifacts directory
-     * @throws InterruptedException
-     *             Interruption
-     * @throws ParserConfigurationException
-     *             Exception in parser configuration
-     * @throws SAXException
-     *             Exception in XML parser
-     * @throws URISyntaxException
-     *             Exception in URL
-     * @throws IOException
-     *             Exception with I/Os
      */
-    public ACIPluginBuildAction(final Run<?, ?> build, final ArrayList<String> files)
-            throws InterruptedException, ParserConfigurationException, SAXException, URISyntaxException, IOException {
+    public ACIPluginBuildAction(final Run<?, ?> build, final ArrayList<String> files) {
         this.build = build;
         this.report = new Report();
         this.fileError = new ArrayList<ArrayList<String>>();

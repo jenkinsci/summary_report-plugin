@@ -23,7 +23,6 @@
  */
 package hudson.plugins.summary_report;
 
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.AbortException;
 import hudson.EnvVars;
 import hudson.FilePath;
@@ -36,15 +35,12 @@ import hudson.tasks.BuildStepMonitor;
 import hudson.tasks.Recorder;
 import java.io.File;
 import java.io.IOException;
-import java.net.URISyntaxException;
 import java.util.ArrayList;
-import javax.xml.parsers.ParserConfigurationException;
 import jenkins.tasks.SimpleBuildStep;
 import org.apache.tools.ant.Project;
 import org.apache.tools.ant.types.FileSet;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.DataBoundSetter;
-import org.xml.sax.SAXException;
 
 /**
  * ACIPluginPublisher Is the main class for
@@ -141,7 +137,6 @@ public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
      * @throws InterruptedException
      * 		In case of interuption
      */
-    @SuppressFBWarnings(value = "DLS_DEAD_LOCAL_STORE", justification = "need to be fixed")
     @Override
     public void perform(
             final Run<?, ?> build,
@@ -168,7 +163,7 @@ public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
             fileSet.setIncludes(files[i].trim());
             Project antProject = new Project();
             fileSet.setProject(antProject);
-            String[] tmpFiles = new String[] {};
+            String[] tmpFiles;
             try {
                 tmpFiles = fileSet.getDirectoryScanner(antProject).getIncludedFiles();
             } catch (Exception ex) {
@@ -184,33 +179,22 @@ public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
             listener.getLogger().println("[Summary Display] No archived artifact matches '" + pattern + "'");
         }
 
-        try {
-            // One summary per build: later calls (e.g. other Pipeline stages) append to it.
-            // Only the lookup/creation is locked, on this build, so unrelated builds never wait.
-            ACIPluginBuildAction buildAction;
-            synchronized (build) {
-                buildAction = build.getAction(ACIPluginBuildAction.class);
-                if (buildAction == null) {
-                    buildAction = new ACIPluginBuildAction(build, new ArrayList<String>());
-                    build.addAction(buildAction);
-                }
+        // One summary per build: later calls (e.g. other Pipeline stages) append to it.
+        // Only the lookup/creation is locked, on this build, so unrelated builds never wait.
+        ACIPluginBuildAction buildAction;
+        synchronized (build) {
+            buildAction = build.getAction(ACIPluginBuildAction.class);
+            if (buildAction == null) {
+                buildAction = new ACIPluginBuildAction(build, new ArrayList<String>());
+                build.addAction(buildAction);
             }
-            for (String skipped : buildAction.addFiles(filesToParse)) {
-                listener.getLogger()
-                        .println("[Summary Display] Skipping '" + skipped
-                                + "': a report with this name was already published in this build");
-            }
-            buildAction.setShownOnProjectPage(shownOnProjectPage);
-        } catch (ParserConfigurationException ex) {
-            listener.getLogger().println(ex.toString());
-            throw new AbortException(ex.getMessage());
-        } catch (SAXException ex) {
-            listener.getLogger().println(ex.toString());
-            throw new AbortException(ex.getMessage());
-        } catch (URISyntaxException ex) {
-            listener.getLogger().println(ex.toString());
-            throw new AbortException(ex.getMessage());
         }
+        for (String skipped : buildAction.addFiles(filesToParse)) {
+            listener.getLogger()
+                    .println("[Summary Display] Skipping '" + skipped
+                            + "': a report with this name was already published in this build");
+        }
+        buildAction.setShownOnProjectPage(shownOnProjectPage);
     }
 
     /**
