@@ -136,6 +136,10 @@
       "properties": {
         "type": { "const": "accordion" },
         "name": { "$ref": "#/definitions/attribute", "description": "Title of the accordion." },
+        "open": {
+          "$ref": "#/definitions/attribute",
+          "description": "Set to yes or true to show the accordion open when the page loads."
+        },
         "content": { "$ref": "#/definitions/nestedContent" }
       },
       "required": ["type"],

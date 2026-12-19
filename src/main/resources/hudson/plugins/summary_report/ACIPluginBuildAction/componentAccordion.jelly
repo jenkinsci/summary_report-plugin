@@ -24,8 +24,8 @@ THE SOFTWARE.
 <?jelly escape-by-default='true'?>
 <?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
-    <!-- Expects: b (Accordion), projectname, sectionKey, indexB, buildn. Collapsed by default; state is remembered by summary_report.js. -->
-    <details class="summary_report_accordion" data-summary-report-key="accordion:${projectname}:${sectionKey}:${indexB}">
+    <!-- Expects: b (Accordion), projectname, sectionKey, indexB, buildn. Collapsed unless the report opens it; state is remembered by summary_report.js. -->
+    <details class="summary_report_accordion" data-summary-report-key="accordion:${projectname}:${sectionKey}:${indexB}" open="${b.open ? 'open' : null}">
         <summary>${b.accordionName}</summary>
         <div class="summary_report_accordion_body">
             <j:set var="objects" value="${b.objectList}"/>

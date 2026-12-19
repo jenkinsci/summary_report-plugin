@@ -687,6 +687,87 @@ class ACIPluginPublisherTest {
         }
     }
 
+    private static final String ACCORDIONS = "//details[contains(@class,'summary_report_accordion')]";
+
+    @Test
+    void accordionWithOpenIsRenderedOpen() throws Exception {
+        FreeStyleBuild build = buildWithReport(
+                "open",
+                "<section name=\"s\"><accordion name=\"Shown\" open=\"yes\"><field name=\"a\" value=\"1\"/></accordion>"
+                        + "<accordion name=\"Hidden\"><field name=\"b\" value=\"2\"/></accordion></section>",
+                true);
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            // the markup as the server sends it, before summary_report.js could change it
+            wc.getOptions().setJavaScriptEnabled(false);
+            List<DomElement> accordions = wc.getPage(build).getByXPath(ACCORDIONS);
+            assertEquals(2, accordions.size());
+            assertEquals(
+                    "open",
+                    accordions.get(0).getAttribute("open"),
+                    accordions.get(0).asXml());
+            assertFalse(
+                    accordions.get(1).hasAttribute("open"), accordions.get(1).asXml());
+            assertEquals("accordion:open:report.xml:0", accordions.get(0).getAttribute("data-summary-report-key"));
+            assertEquals("accordion:open:report.xml:1", accordions.get(1).getAttribute("data-summary-report-key"));
+        }
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            // and with the script, which has nothing saved for them
+            List<DomElement> accordions = wc.getPage(build).getByXPath(ACCORDIONS);
+            assertEquals(2, accordions.size());
+            assertTrue(accordions.get(0).hasAttribute("open"), accordions.get(0).asXml());
+            assertFalse(
+                    accordions.get(1).hasAttribute("open"), accordions.get(1).asXml());
+        }
+    }
+
+    @Test
+    void closedAccordionThatStartsOpenStaysClosedAfterReload() throws Exception {
+        FreeStyleBuild build = buildWithReport(
+                "closed",
+                "<section name=\"s\"><accordion name=\"Acc\" open=\"yes\"><field name=\"a\" value=\"1\"/></accordion>"
+                        + "</section>",
+                true);
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            HtmlPage page = wc.getPage(build);
+            DomElement details = page.getFirstByXPath(ACCORDIONS);
+            assertTrue(details.hasAttribute("open"), details.asXml());
+            // HtmlUnit does not implement <summary> clicks; do what a browser does on toggle
+            page.executeJavaScript("var d = document.querySelector('details.summary_report_accordion');"
+                    + " d.open = false; d.dispatchEvent(new Event('toggle'));");
+            wc.waitForBackgroundJavaScript(1000);
+
+            DomElement closed = wc.getPage(build).getFirstByXPath(ACCORDIONS);
+            assertFalse(closed.hasAttribute("open"), closed.asXml());
+
+            // opening it again is remembered too
+            HtmlPage again = wc.getPage(build);
+            again.executeJavaScript("var d = document.querySelector('details.summary_report_accordion');"
+                    + " d.open = true; d.dispatchEvent(new Event('toggle'));");
+            wc.waitForBackgroundJavaScript(1000);
+            DomElement reopened = wc.getPage(build).getFirstByXPath(ACCORDIONS);
+            assertTrue(reopened.hasAttribute("open"), reopened.asXml());
+        }
+    }
+
+    @Test
+    void openSavedByAnOlderVersionStillOpensTheAccordion() throws Exception {
+        FreeStyleBuild build = buildWithReport(
+                "legacy",
+                "<section name=\"s\"><accordion name=\"Acc\"><field name=\"a\" value=\"1\"/></accordion></section>",
+                true);
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            HtmlPage page = wc.getPage(build);
+            DomElement details = page.getFirstByXPath(ACCORDIONS);
+            assertFalse(details.hasAttribute("open"), details.asXml());
+            // what the script saved for an open accordion before it knew "closed"
+            page.executeJavaScript(
+                    "window.localStorage.setItem('jenkins.summary_report:accordion:legacy:report.xml:0', 'open');");
+
+            DomElement opened = wc.getPage(build).getFirstByXPath(ACCORDIONS);
+            assertTrue(opened.hasAttribute("open"), opened.asXml());
+        }
+    }
+
     @Test
     void rememberedStateIsKeyedByFullJobName() throws Exception {
         org.jvnet.hudson.test.MockFolder folder = j.createFolder("team");

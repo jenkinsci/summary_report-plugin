@@ -32,6 +32,7 @@ public class Accordion {
 
     private String status;
     private String accordionName;
+    private boolean open;
     private ArrayList<Object> objectList;
 
     /**
@@ -74,6 +75,20 @@ public class Accordion {
      */
     public void setAccordionName(final String accordionName) {
         this.accordionName = accordionName;
+    }
+
+    /** @return whether the accordion is shown open when the page loads */
+    public boolean isOpen() {
+        return open;
+    }
+
+    /**
+     * Set whether the accordion is shown open when the page loads.
+     * @param open
+     *		{@code yes} or {@code true} to show it open; any other value, or {@code null}, leaves it closed
+     */
+    public void setOpen(final String open) {
+        this.open = Flags.isEnabled(open);
     }
 
     /**
