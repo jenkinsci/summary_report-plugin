@@ -85,7 +85,7 @@ abstract class ParserTree {
             List.of("value", "bgcolor", "fontcolor", "fontattribute", "title", "href", "align", "width", "text");
     private static final List<String> TABS_KEYS = List.of("type", "tabs");
     private static final List<String> TAB_KEYS = List.of("name", "content");
-    private static final List<String> ACCORDION_KEYS = List.of("type", "name", "content");
+    private static final List<String> ACCORDION_KEYS = List.of("type", "name", "open", "content");
 
     /** The types of the entries of the section content. */
     private static final List<String> TYPES = List.of("field", "table", "tabs", "accordion");
@@ -405,7 +405,7 @@ abstract class ParserTree {
                 break;
             default:
                 checkKeys(path, entry, ACCORDION_KEYS);
-                builder.startAccordion(attribute(path, entry, "name"));
+                builder.startAccordion(attribute(path, entry, "name"), attribute(path, entry, "open"));
                 walkContent(path + ".content", entry.members.get("content"), "an accordion", builder);
                 builder.endAccordion();
                 break;

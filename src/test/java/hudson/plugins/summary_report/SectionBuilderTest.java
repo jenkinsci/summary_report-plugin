@@ -204,7 +204,7 @@ class SectionBuilderTest {
         builder.endTab();
         builder.endTabs();
 
-        builder.startAccordion("Environment details");
+        builder.startAccordion("Environment details", null);
         field(builder, "Agent", "linux-amd64-07");
         field(builder, "JDK", "Temurin 21.0.5");
         field(builder, "Maven", "3.9.9");
@@ -326,7 +326,7 @@ class SectionBuilderTest {
         builder.startTab(null);
         builder.endTab();
         builder.endTabs();
-        builder.startAccordion(null);
+        builder.startAccordion(null, null);
         builder.endAccordion();
         builder.endSection();
         Section section = builder.build();
@@ -429,7 +429,7 @@ class SectionBuilderTest {
     void fieldAndTableInAnAccordionAreAttachedToTheAccordion() {
         SectionBuilder builder = new SectionBuilder();
         builder.startSection("Accordion", null, null, null);
-        builder.startAccordion("Details");
+        builder.startAccordion("Details", null);
         field(builder, "inner", "inside the accordion");
         builder.startTable(null, null);
         builder.endTable();
@@ -572,6 +572,39 @@ class SectionBuilderTest {
 
             assertFalse(table.isHeader(), value);
             assertFalse(table.isSortable(), value);
+        }
+    }
+
+    @Test
+    void accordionOpenAcceptsEnabledValues() {
+        for (String value : List.of("true", "yes", "TRUE", "YES", " true ", " yes ")) {
+            SectionBuilder builder = new SectionBuilder();
+            builder.startSection(null, null, null, null);
+            builder.startAccordion("a", value);
+            builder.endAccordion();
+            builder.endSection();
+
+            Accordion accordion = assertInstanceOf(
+                    Accordion.class, builder.build().getObjectList().get(0));
+
+            assertTrue(accordion.isOpen(), value);
+            assertEquals("a", accordion.getAccordionName());
+        }
+    }
+
+    @Test
+    void accordionOpenRejectsDisabledValues() {
+        for (String value : new String[] {null, "", "false", "no", "invalid", "open"}) {
+            SectionBuilder builder = new SectionBuilder();
+            builder.startSection(null, null, null, null);
+            builder.startAccordion("a", value);
+            builder.endAccordion();
+            builder.endSection();
+
+            Accordion accordion = assertInstanceOf(
+                    Accordion.class, builder.build().getObjectList().get(0));
+
+            assertFalse(accordion.isOpen(), value);
         }
     }
 

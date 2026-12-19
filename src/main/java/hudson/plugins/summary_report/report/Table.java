@@ -116,16 +116,11 @@ public class Table {
     }
 
     public void setHeader(final String header) {
-        this.header = isEnabled(header);
+        this.header = Flags.isEnabled(header);
     }
 
     /** @return whether the table should be rendered sortable */
     public boolean isSortable() {
-        return isEnabled(sorttable);
-    }
-
-    private static boolean isEnabled(final String value) {
-        String v = value == null ? "" : value.trim();
-        return v.equalsIgnoreCase("yes") || v.equalsIgnoreCase("true");
+        return Flags.isEnabled(sorttable);
     }
 }

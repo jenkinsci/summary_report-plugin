@@ -281,7 +281,7 @@ public class ParserXml {
                     builder.startTab(attributes.getValue("name"));
                     break;
                 case "accordion":
-                    builder.startAccordion(attributes.getValue("name"));
+                    builder.startAccordion(attributes.getValue("name"), attributes.getValue("open"));
                     break;
                 case "field":
                     tmpText.setLength(0);

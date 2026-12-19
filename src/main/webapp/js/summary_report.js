@@ -85,11 +85,22 @@
         details.setAttribute("data-summary-report-ready", "true");
 
         var key = details.getAttribute("data-summary-report-key");
-        if (load(key) === "open") {
+        // A saved choice wins over what the report asks for; without one the HTML decides.
+        var saved = load(key);
+        if (saved === "open") {
             details.open = true;
+        } else if (saved === "closed") {
+            details.open = false;
         }
+        // Only a change is a choice: browsers also fire "toggle" for a <details> that is open in the HTML
+        // or that was opened above, and that must not be saved as if the user had asked for it.
+        var state = details.open;
         details.addEventListener("toggle", function () {
-            save(key, details.open ? "open" : null);
+            if (details.open === state) {
+                return;
+            }
+            state = details.open;
+            save(key, state ? "open" : "closed");
         });
     }
 

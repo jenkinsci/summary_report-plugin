@@ -32,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sun.net.httpserver.HttpServer;
+import hudson.plugins.summary_report.report.Accordion;
 import hudson.plugins.summary_report.report.Field;
 import hudson.plugins.summary_report.report.Section;
 import hudson.plugins.summary_report.report.Table;
@@ -531,6 +532,23 @@ class ParserXmlTest {
             assertEquals("value1", row.getTdList().get(0).getTdValue());
             assertEquals("value2", row.getTdList().get(1).getTdValue());
         }
+    }
+
+    @Test
+    void accordionOpenIsRead() throws Exception {
+        ParserXml parser = parserFor("<section name=\"s\"><accordion name=\"a\" open=\"yes\"/>"
+                + "<accordion name=\"b\" open=\"true\"/><accordion name=\"c\" open=\" TRUE \"/>"
+                + "<accordion name=\"d\"/><accordion name=\"e\" open=\"no\"/><accordion name=\"f\" open=\"\"/>"
+                + "</section>");
+        assertEquals("", parser.parse());
+        List<Object> objects = parser.result().getObjectList();
+        assertEquals(6, objects.size());
+        assertTrue(((Accordion) objects.get(0)).isOpen());
+        assertTrue(((Accordion) objects.get(1)).isOpen());
+        assertTrue(((Accordion) objects.get(2)).isOpen());
+        assertFalse(((Accordion) objects.get(3)).isOpen());
+        assertFalse(((Accordion) objects.get(4)).isOpen());
+        assertFalse(((Accordion) objects.get(5)).isOpen());
     }
 
     @Test
