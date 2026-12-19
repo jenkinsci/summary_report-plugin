@@ -47,19 +47,19 @@ import org.xml.sax.SAXException;
 /**
  * Class describing action performed on build page.
  */
-public class ACIPluginBuildAction
-        implements Action, Serializable, SimpleBuildStep.LastBuildAction, RunAction2 {
+public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildStep.LastBuildAction, RunAction2 {
 
     /**
      * Id of the class.
      */
     private static final long serialVersionUID = 1L;
+
     @SuppressFBWarnings(
             value = "SE_TRANSIENT_FIELD_NOT_RESTORED",
             justification = "Restored by RunAction2.onAttached and RunAction2.onLoad")
     private transient Run<?, ?> build;
 
-    @SuppressFBWarnings(value = "UUF_UNUSED_FIELD", justification = "Read by XStream from older build.xml files")
+    // Kept for XStream when loading older build.xml files.
     private String result;
 
     @SuppressFBWarnings(
