@@ -101,6 +101,8 @@ pipeline {
 |----------------------|---------------------------------------------------------------------------------------------|
 | `name`               | Comma-separated Ant patterns, relative to the archived artifacts. Required.                  |
 | `shownOnProjectPage` | Show the summary on the job page as well. Default `true`. |
+| `allowEmpty` | Set to `false` to fail the build when no archived report matches. Default `true`. |
+| `failOnError` | Result when a report cannot be parsed. Choose `none` (default), `unstable`, or `failure`. |
 
 For example: `summaryReport name: 'reports/*.xml', shownOnProjectPage: false`.
 
@@ -120,6 +122,20 @@ completed builds.
 
 If a file cannot be parsed, the summary shows **Parsing File Error** with the reason and a link to the file.
 If no archived artifact matches the pattern, the build log says so.
+
+By default, neither condition changes the build result. To require at least one report and mark
+the build unstable if any matching report cannot be parsed, use:
+
+```groovy
+summaryReport name: 'reports/*.xml', allowEmpty: false, failOnError: 'unstable'
+```
+
+For Freestyle jobs, uncheck **Allow empty results** and select **unstable** under
+**Build result on report parsing errors** for the same behaviour.
+
+Each call checks its own set of patterns. A match for any pattern satisfies `allowEmpty: false`.
+Only new parsing errors affect `failOnError`. Valid reports still appear in the summary.
+These settings can worsen the overall build result without interrupting subsequent Pipeline steps.
 
 ## Report format
 
