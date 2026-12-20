@@ -1,0 +1,22 @@
+<div>
+  <p>
+    The report files to read, as Ant-style patterns <strong>relative to the archived artifacts</strong> of the
+    build, not to the workspace. Separate several patterns with commas.
+  </p>
+  <p>Examples:</p>
+  <ul>
+    <li><code>report.xml</code>: one file at the top of the archived artifacts</li>
+    <li><code>reports/*.xml</code>: every XML file in the <code>reports</code> folder</li>
+    <li><code>**/summary-*.json, reports/*.yaml</code>: two patterns</li>
+  </ul>
+  <p>
+    The format is chosen from the file name: <code>.json</code> is read as JSON, <code>.yml</code> and
+    <code>.yaml</code> as YAML, and any other file as XML. Environment variables and build parameters such as
+    <code>${BRANCH_NAME}</code> are expanded.
+  </p>
+  <p>
+    If no archived artifact matches, the build log says so. A file that cannot be read is shown in the summary
+    as a <em>Parsing File Error</em>. See the
+    <a href="https://github.com/jenkinsci/summary_report-plugin#report-format">report format</a>.
+  </p>
+</div>

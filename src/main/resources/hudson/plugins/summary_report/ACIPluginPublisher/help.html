@@ -1,0 +1,21 @@
+<div>
+  <p>
+    Reads report files written by the build and shows them as a summary on the build page and, optionally,
+    on the project page. Each file becomes one section made of fields, tables, tabs and accordions.
+  </p>
+  <p>
+    Reports are read from the <strong>archived artifacts</strong>, not from the workspace, so archive the
+    report files first (<em>Archive the artifacts</em> in a Freestyle job, <code>archiveArtifacts</code> in a
+    Pipeline). XML (<code>.xml</code>), JSON (<code>.json</code>) and YAML (<code>.yml</code>,
+    <code>.yaml</code>) files are read.
+  </p>
+  <p>
+    In a Pipeline, use the <code>summaryReport</code> step, for example
+    <code>summaryReport 'reports/*.xml'</code>. It can be called in several stages: the build still has one
+    summary, and a file is never shown twice.
+  </p>
+  <p>
+    The report format is described in the
+    <a href="https://github.com/jenkinsci/summary_report-plugin#report-format">plugin documentation</a>.
+  </p>
+</div>
