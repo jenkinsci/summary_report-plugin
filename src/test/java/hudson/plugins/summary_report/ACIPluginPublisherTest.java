@@ -648,6 +648,35 @@ class ACIPluginPublisherTest {
     }
 
     @Test
+    void stepAndFieldsHaveHelp() throws Exception {
+        assertEquals(
+                "Publish Summary Reports",
+                j.jenkins.getDescriptorByType(ACIPluginDescriptor.class).getDisplayName());
+        String helpUrl = "descriptorByName/hudson.plugins.summary_report.ACIPluginPublisher/help";
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            assertTrue(help(wc, helpUrl).contains("archived artifacts"));
+            assertTrue(help(wc, helpUrl + "/name").contains("Ant-style patterns"));
+            assertTrue(help(wc, helpUrl + "/shownOnProjectPage").contains("always shown on the build page"));
+        }
+    }
+
+    private static String help(JenkinsRule.WebClient wc, String url) throws Exception {
+        return wc.goTo(url).getWebResponse().getContentAsString();
+    }
+
+    @Test
+    void configPageShowsHelpButtons() throws Exception {
+        FreeStyleProject project = j.createFreeStyleProject("help");
+        project.getPublishersList().add(new ACIPluginPublisher("*.xml"));
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            HtmlPage page = wc.getPage(project, "configure");
+            String html = page.asXml();
+            assertTrue(html.contains("ACIPluginPublisher/help/name"), "no help for Files to parse");
+            assertTrue(html.contains("ACIPluginPublisher/help/shownOnProjectPage"), "no help for Show on Project Page");
+        }
+    }
+
+    @Test
     void publishingTwiceInOneBuildDoesNotDuplicate() throws Exception {
         FreeStyleBuild build =
                 buildWithReport("twice", "<section name=\"Once\"><field name=\"f\" value=\"v\"/></section>", true);

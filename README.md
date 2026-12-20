@@ -53,7 +53,7 @@ Your build writes one or more small XML files. The plugin turns them into fields
    [complete example](docs/examples/summary-report.xml).
 2. In a **Freestyle** job, add the post-build action **Archive the artifacts** and include the report files.
    The plugin reads reports from the archived artifacts, so this step is required.
-3. Add the post-build action **Publish XML Summary Reports**:
+3. Add the post-build action **Publish Summary Reports**:
    - **Files to parse**: an Ant-style pattern, relative to the archived artifacts (for example `report.xml` or
      `reports/*.xml`). Separate several patterns with commas.
    - **Show on Project Page**: clear it to show the summary on the build page only.
