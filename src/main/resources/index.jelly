@@ -23,5 +23,5 @@ THE SOFTWARE.
 -->
 <?jelly escape-by-default='true'?>
 <div>
-  Extend build and project page with extended results in XML format
+  Shows a custom summary, read from XML, JSON or YAML report files, on the build page and the project page.
 </div>
