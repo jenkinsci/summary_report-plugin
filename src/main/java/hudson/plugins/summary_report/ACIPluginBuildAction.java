@@ -39,7 +39,6 @@ import java.util.List;
 import java.util.Locale;
 import jenkins.model.RunAction2;
 import jenkins.tasks.SimpleBuildStep;
-import org.xml.sax.SAXException;
 
 /**
  * Class describing action performed on build page.
