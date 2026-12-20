@@ -190,7 +190,6 @@ public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
             FileSet fileSet = new FileSet();
             File workspace = build.getArtifactsDir();
             fileSet.setDir(workspace);
-            fileSet.setErrorOnMissingDir(false);
             fileSet.setIncludes(files[i].trim());
             Project antProject = new Project();
             fileSet.setProject(antProject);

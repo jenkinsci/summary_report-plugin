@@ -79,8 +79,15 @@ class PipelineTest {
     }
 
     @Test
-    void missingReportsAreOptionalByDefault() throws Exception {
-        WorkflowRun build = run("optional", "node { summaryReport 'missing.xml' }");
+    void missingArchiveStillFailsByDefault() throws Exception {
+        WorkflowRun build = run("noArchive", "node { summaryReport 'missing.xml' }", Result.FAILURE);
+        assertNull(build.getAction(ACIPluginBuildAction.class));
+    }
+
+    @Test
+    void unmatchedPatternsAreOptionalByDefault() throws Exception {
+        WorkflowRun build =
+                run("optional", "node {\n" + report("other.xml", "Other") + "summaryReport 'missing.xml'\n}");
         j.assertLogContains("No archived artifact matches 'missing.xml'", build);
     }
 

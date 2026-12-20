@@ -121,9 +121,11 @@ completed builds.
 ### Errors
 
 If a file cannot be parsed, the summary shows **Parsing File Error** with the reason and a link to the file.
-If no archived artifact matches the pattern, the build log says so.
+If no file in the archive matches the pattern, the build log says so.
+By default, neither condition changes the build result.
+The archive directory must exist. As before, a missing archive causes the step to fail even with `allowEmpty: true`.
 
-By default, neither condition changes the build result. To require at least one report and mark
+To require at least one report and mark
 the build unstable if any matching report cannot be parsed, use:
 
 ```groovy
