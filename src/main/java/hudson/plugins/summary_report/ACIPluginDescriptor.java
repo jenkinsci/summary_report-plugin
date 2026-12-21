@@ -60,6 +60,6 @@ public class ACIPluginDescriptor extends BuildStepDescriptor<Publisher> {
      */
     @Override
     public String getDisplayName() {
-        return "Publish Summary Reports";
+        return Messages.ACIPluginDescriptor_DisplayName();
     }
 }

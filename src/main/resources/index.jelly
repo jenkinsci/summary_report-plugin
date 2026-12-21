@@ -23,5 +23,5 @@ THE SOFTWARE.
 -->
 <?jelly escape-by-default='true'?>
 <div>
-  Shows a custom summary, read from XML, JSON or YAML report files, on the build page and the project page.
+  ${%Description}
 </div>
