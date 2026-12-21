@@ -29,6 +29,7 @@ import hudson.FilePath;
 import hudson.Launcher;
 import hudson.model.AbstractProject;
 import hudson.model.Action;
+import hudson.model.Result;
 import hudson.model.Run;
 import hudson.model.TaskListener;
 import hudson.tasks.BuildStepMonitor;
@@ -36,6 +37,7 @@ import hudson.tasks.Recorder;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.List;
 import jenkins.tasks.SimpleBuildStep;
 import org.apache.tools.ant.Project;
 import org.apache.tools.ant.types.FileSet;
@@ -59,6 +61,34 @@ public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
      * the user can chose to display them only on the results page.
      */
     private boolean shownOnProjectPage = true;
+
+    // Jobs saved before these options existed have neither field.
+    private Boolean allowEmpty;
+    private ErrorBehavior failOnError;
+
+    public enum ErrorBehavior {
+        none,
+        unstable,
+        failure
+    }
+
+    public boolean isAllowEmpty() {
+        return !Boolean.FALSE.equals(allowEmpty);
+    }
+
+    @DataBoundSetter
+    public void setAllowEmpty(boolean allowEmpty) {
+        this.allowEmpty = allowEmpty;
+    }
+
+    public ErrorBehavior getFailOnError() {
+        return failOnError == null ? ErrorBehavior.none : failOnError;
+    }
+
+    @DataBoundSetter
+    public void setFailOnError(ErrorBehavior failOnError) {
+        this.failOnError = failOnError;
+    }
 
     /**
      * Create the publisher.
@@ -177,6 +207,9 @@ public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
 
         if (filesToParse.isEmpty()) {
             listener.getLogger().println("[Summary Display] No archived artifact matches '" + pattern + "'");
+            if (!isAllowEmpty()) {
+                build.setResult(Result.FAILURE);
+            }
         }
 
         // One summary per build: later calls (e.g. other Pipeline stages) append to it.
@@ -189,12 +222,25 @@ public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
                 build.addAction(buildAction);
             }
         }
-        for (String skipped : buildAction.addFiles(filesToParse)) {
+        // Parallel Pipeline calls share this action. Count only errors from this publication.
+        List<String> skippedFiles;
+        boolean parseFailed;
+        synchronized (buildAction) {
+            int previousErrors = buildAction.getFileError().size();
+            skippedFiles = buildAction.addFiles(filesToParse);
+            parseFailed = buildAction.getFileError().size() > previousErrors;
+        }
+        for (String skipped : skippedFiles) {
             listener.getLogger()
                     .println("[Summary Display] Skipping '" + skipped
                             + "': a report with this name was already published in this build");
         }
         buildAction.setShownOnProjectPage(shownOnProjectPage);
+        if (parseFailed && getFailOnError() != ErrorBehavior.none) {
+            Result result = getFailOnError() == ErrorBehavior.failure ? Result.FAILURE : Result.UNSTABLE;
+            listener.getLogger().println("[Summary Display] Report parsing failed, marking build " + result);
+            build.setResult(result);
+        }
     }
 
     /**

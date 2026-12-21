@@ -36,6 +36,7 @@ import hudson.model.FreeStyleBuild;
 import hudson.model.FreeStyleProject;
 import hudson.model.ParametersAction;
 import hudson.model.ParametersDefinitionProperty;
+import hudson.model.Result;
 import hudson.model.StringParameterDefinition;
 import hudson.model.StringParameterValue;
 import hudson.plugins.summary_report.report.Field;
@@ -122,7 +123,8 @@ class ACIPluginPublisherTest {
         assertEquals("Field1 succeeded", field.getFieldValue());
 
         // The action persists its report data without serializing the build reference.
-        String buildXml = Files.readString(new File(build.getRootDir(), "build.xml").toPath(), StandardCharsets.UTF_8);
+        Path buildFile = build.getRootDir().toPath().resolve("build.xml");
+        String buildXml = Files.readString(buildFile);
         String actionTag = "<hudson.plugins.summary__report.ACIPluginBuildAction>";
         String actionEndTag = "</hudson.plugins.summary__report.ACIPluginBuildAction>";
         int actionStart = buildXml.indexOf(actionTag);
@@ -133,13 +135,14 @@ class ACIPluginPublisherTest {
 
         // Simulate build.xml written by the previous plugin version.
         String legacyActionXml = actionTag
+                + "\n    <result>legacy</result>"
                 + "\n    <build class=\"build\" reference=\"../../..\"/>\n"
                 + actionXml.substring(actionTag.length());
 
         String legacyBuildXml = buildXml.replace(actionXml + actionEndTag, legacyActionXml + actionEndTag);
         assertTrue(legacyBuildXml.contains("<build class=\"build\" reference=\"../../..\"/>"));
 
-        Files.writeString(new File(build.getRootDir(), "build.xml").toPath(), legacyBuildXml, StandardCharsets.UTF_8);
+        Files.writeString(buildFile, legacyBuildXml);
 
         // Reload the persisted action, then exercise the RunAction2 load callback.
         // Clear the in-memory reference to verify that the legacy XML does not restore it.
@@ -151,6 +154,8 @@ class ACIPluginPublisherTest {
         ACIPluginBuildAction reloadedAction = build.getAction(ACIPluginBuildAction.class);
         assertNotNull(reloadedAction);
         assertSame(build, reloadedAction.getBuild());
+        build.save();
+        assertTrue(Files.readString(buildFile).contains("<result>legacy</result>"));
 
         assertEquals("Session1", reloadedAction.getReport().getSection().get(0).getSectionName());
     }
@@ -647,6 +652,26 @@ class ACIPluginPublisherTest {
             // first click sorts descending in Jenkins core
             assertEquals("ui,core,api,", order.toString());
         }
+    }
+
+    @Test
+    void freestyleReportOptionsRoundTripAndApplyToBuilds() throws Exception {
+        FreeStyleProject project = buildWithReport("options", "<section>", true).getParent();
+        ACIPluginPublisher publisher = project.getPublishersList().get(ACIPluginPublisher.class);
+        publisher.setAllowEmpty(false);
+        publisher.setFailOnError(ACIPluginPublisher.ErrorBehavior.unstable);
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            HtmlPage page = wc.getPage(project, "configure");
+            List<DomElement> options = page.getByXPath("//select[@name='failOnError']/option");
+            assertEquals(
+                    List.of("none", "unstable", "failure"),
+                    options.stream().map(DomElement::asNormalizedText).toList());
+        }
+        j.configRoundtrip(project);
+        ACIPluginPublisher saved = project.getPublishersList().get(ACIPluginPublisher.class);
+        assertFalse(saved.isAllowEmpty());
+        assertEquals(ACIPluginPublisher.ErrorBehavior.unstable, saved.getFailOnError());
+        j.assertBuildStatus(Result.UNSTABLE, project.scheduleBuild2(0));
     }
 
     @Test
