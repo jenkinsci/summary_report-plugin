@@ -218,6 +218,13 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
             this.message = message;
         }
 
+        private static FileError fromLegacy(String href, String message) {
+            // Older controllers used the platform's file separator in artifact links.
+            String path = href == null ? "" : href.replace('\\', '/');
+            String fileName = path.startsWith(ARTIFACT_PREFIX) ? path.substring(ARTIFACT_PREFIX.length()) : null;
+            return new FileError(fileName, message);
+        }
+
         public String getFileName() {
             return fileName;
         }
@@ -227,7 +234,7 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
         }
 
         public String resolveHref(String base) {
-            return Sanitizer.resolve(ARTIFACT_PREFIX + fileName, base);
+            return fileName == null ? null : Sanitizer.resolve(ARTIFACT_PREFIX + fileName, base);
         }
     }
 
@@ -241,10 +248,7 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
                 if (row == null || row.size() < 6) {
                     continue;
                 }
-                String href = row.get(4);
-                if (href != null && href.startsWith(FileError.ARTIFACT_PREFIX)) {
-                    fileErrors.add(new FileError(href.substring(FileError.ARTIFACT_PREFIX.length()), row.get(5)));
-                }
+                fileErrors.add(FileError.fromLegacy(row.get(4), row.get(5)));
             }
             fileError = null;
         }

@@ -48,6 +48,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
 import org.htmlunit.html.DomElement;
 import org.htmlunit.html.HtmlAnchor;
 import org.htmlunit.html.HtmlPage;
@@ -174,10 +175,30 @@ class ACIPluginPublisherTest {
                     <string>artifact/report.xml</string>
                     <string>Cause : legacy failure</string>
                   </list>
+                  <list>
+                    <string>#FF0000</string>
+                    <string>Parsing File Error</string>
+                    <string>#000000</string>
+                    <string>1\\artifact\\dir\\report.xml</string>
+                    <string>artifact\\dir\\report.xml</string>
+                    <string>Windows failure</string>
+                  </list>
+                  <list>
+                    <string>#FF0000</string>
+                    <string>Parsing File Error</string>
+                    <string>#000000</string>
+                    <string>1/unknown</string>
+                    <string>unknown</string>
+                    <string>Unlinked failure</string>
+                  </list>
                 </fileError>""";
         Files.writeString(
-                buildFile, Files.readString(buildFile).replaceFirst("(?s)<fileErrors>.*?</fileErrors>", legacy));
+                buildFile,
+                Files.readString(buildFile)
+                        .replaceFirst("(?s)<fileErrors>.*?</fileErrors>", Matcher.quoteReplacement(legacy)));
         build.reload();
+        assertEquals(
+                3, build.getAction(ACIPluginBuildAction.class).getFileError().size());
         var error = build.getAction(ACIPluginBuildAction.class).getFileError().get(0);
         assertEquals("report.xml", error.getFileName());
         assertEquals("Cause : legacy failure", error.getMessage());
@@ -194,6 +215,17 @@ class ACIPluginPublisherTest {
             assertEquals(
                     "1/artifact/report.xml",
                     jobPage.getAnchorByText("Cause : legacy failure").getHrefAttribute());
+            assertEquals(
+                    "artifact/dir/report.xml",
+                    buildPage.getAnchorByText("Windows failure").getHrefAttribute());
+            assertEquals(
+                    "1/artifact/dir/report.xml",
+                    jobPage.getAnchorByText("Windows failure").getHrefAttribute());
+            for (HtmlPage page : List.of(buildPage, jobPage)) {
+                assertTrue(page.asNormalizedText().contains("Unlinked failure"));
+                assertTrue(page.getByXPath("//a[normalize-space(.)='Unlinked failure']")
+                        .isEmpty());
+            }
         }
     }
 
