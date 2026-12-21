@@ -39,29 +39,23 @@ import java.util.List;
 import java.util.Locale;
 import jenkins.model.RunAction2;
 import jenkins.tasks.SimpleBuildStep;
-import org.kohsuke.stapler.StaplerProxy;
 
 /**
  * Class describing action performed on build page.
  */
-public class ACIPluginBuildAction
-        implements Action, Serializable, StaplerProxy, SimpleBuildStep.LastBuildAction, RunAction2 {
+public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildStep.LastBuildAction, RunAction2 {
 
     /**
      * Id of the class.
      */
     private static final long serialVersionUID = 1L;
-    /**
-     * URL to access data.
-     */
-    public static final String URL_NAME = "aciResult";
 
     @SuppressFBWarnings(
             value = "SE_TRANSIENT_FIELD_NOT_RESTORED",
             justification = "Restored by RunAction2.onAttached and RunAction2.onLoad")
     private transient Run<?, ?> build;
 
-    @SuppressFBWarnings(value = "UWF_UNWRITTEN_FIELD", justification = "deserialized from build.xml by XStream")
+    // Kept for XStream when loading older build.xml files.
     private String result;
 
     @SuppressFBWarnings(
@@ -224,72 +218,10 @@ public class ACIPluginBuildAction
     }
 
     /**
-     * Get Summary.
-     */
-    public String getSummary() {
-        StringBuilder builder = new StringBuilder();
-        return builder.toString();
-    }
-
-    /**
-     * Get Details.
-     */
-    public String getDetails() {
-        StringBuilder builder = new StringBuilder();
-        return builder.toString();
-    }
-
-    /**
-     * Get Result.
-     */
-    public String getResult() {
-        return this.result;
-    }
-
-    /**
      * Get current build.
      */
     Run<?, ?> getBuild() {
         return this.build;
-    }
-
-    /**
-     * Get Target.
-     */
-    public Object getTarget() {
-        return this.result;
-    }
-
-    /**
-     * Get Previous result.
-     */
-    String getPreviousResult() {
-        ACIPluginBuildAction previousAction = this.getPreviousAction();
-        String previousResult = null;
-        if (previousAction != null) {
-            previousResult = previousAction.getResult();
-        }
-        return previousResult;
-    }
-
-    /**
-     * Get Previous action.
-     */
-    ACIPluginBuildAction getPreviousAction() {
-        Run<?, ?> previousBuild = this.build.getPreviousBuild();
-        if (previousBuild != null) {
-            return previousBuild.getAction(ACIPluginBuildAction.class);
-        }
-        return null;
-    }
-
-    /**
-     * Get Project Name.
-     */
-    public String getProjectName() {
-        String str = build.getParent().getName();
-        str = str.replace(".", "dot");
-        return str;
     }
 
     /**
@@ -299,33 +231,18 @@ public class ACIPluginBuildAction
         return build.getNumber();
     }
 
-    /**
-     * The three functions getIconFileName,getDisplayName,getUrlName create a
-     * link to a new page with url : http://{root}/job/{job name}/URL_NAME for
-     * the page of the build.
-     */
+    @Override
     public String getIconFileName() {
-        // return "/plugin/summary_report/icons/summary_report.png";
         return null;
     }
 
-    /**
-     * The three functions getIconFileName,getDisplayName,getUrlName create a
-     * link to a new page with url : http://{root}/job/{job name}/URL_NAME for
-     * the page of the build.
-     */
+    @Override
     public String getDisplayName() {
-        // return "ACIAction";
         return null;
     }
 
-    /**
-     * The three functions getIconFileName,getDisplayName,getUrlName create a
-     * link to a new page with url : http://{root}/job/{job name}/URL_NAME for
-     * the page of the build.
-     */
+    @Override
     public String getUrlName() {
-        // return URL_NAME;
         return null;
     }
 }

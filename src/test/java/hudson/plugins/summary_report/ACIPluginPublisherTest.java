@@ -122,7 +122,8 @@ class ACIPluginPublisherTest {
         assertEquals("Field1 succeeded", field.getFieldValue());
 
         // The action persists its report data without serializing the build reference.
-        String buildXml = Files.readString(new File(build.getRootDir(), "build.xml").toPath(), StandardCharsets.UTF_8);
+        Path buildFile = build.getRootDir().toPath().resolve("build.xml");
+        String buildXml = Files.readString(buildFile);
         String actionTag = "<hudson.plugins.summary__report.ACIPluginBuildAction>";
         String actionEndTag = "</hudson.plugins.summary__report.ACIPluginBuildAction>";
         int actionStart = buildXml.indexOf(actionTag);
@@ -133,13 +134,14 @@ class ACIPluginPublisherTest {
 
         // Simulate build.xml written by the previous plugin version.
         String legacyActionXml = actionTag
+                + "\n    <result>legacy</result>"
                 + "\n    <build class=\"build\" reference=\"../../..\"/>\n"
                 + actionXml.substring(actionTag.length());
 
         String legacyBuildXml = buildXml.replace(actionXml + actionEndTag, legacyActionXml + actionEndTag);
         assertTrue(legacyBuildXml.contains("<build class=\"build\" reference=\"../../..\"/>"));
 
-        Files.writeString(new File(build.getRootDir(), "build.xml").toPath(), legacyBuildXml, StandardCharsets.UTF_8);
+        Files.writeString(buildFile, legacyBuildXml);
 
         // Reload the persisted action, then exercise the RunAction2 load callback.
         // Clear the in-memory reference to verify that the legacy XML does not restore it.
@@ -151,6 +153,8 @@ class ACIPluginPublisherTest {
         ACIPluginBuildAction reloadedAction = build.getAction(ACIPluginBuildAction.class);
         assertNotNull(reloadedAction);
         assertSame(build, reloadedAction.getBuild());
+        build.save();
+        assertTrue(Files.readString(buildFile).contains("<result>legacy</result>"));
 
         assertEquals("Session1", reloadedAction.getReport().getSection().get(0).getSectionName());
     }
