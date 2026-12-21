@@ -36,6 +36,7 @@ import hudson.model.FreeStyleBuild;
 import hudson.model.FreeStyleProject;
 import hudson.model.ParametersAction;
 import hudson.model.ParametersDefinitionProperty;
+import hudson.model.Result;
 import hudson.model.StringParameterDefinition;
 import hudson.model.StringParameterValue;
 import hudson.plugins.summary_report.report.Field;
@@ -614,6 +615,26 @@ class ACIPluginPublisherTest {
             // first click sorts descending in Jenkins core
             assertEquals("ui,core,api,", order.toString());
         }
+    }
+
+    @Test
+    void freestyleReportOptionsRoundTripAndApplyToBuilds() throws Exception {
+        FreeStyleProject project = buildWithReport("options", "<section>", true).getParent();
+        ACIPluginPublisher publisher = project.getPublishersList().get(ACIPluginPublisher.class);
+        publisher.setAllowEmpty(false);
+        publisher.setFailOnError(ACIPluginPublisher.ErrorBehavior.unstable);
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            HtmlPage page = wc.getPage(project, "configure");
+            List<DomElement> options = page.getByXPath("//select[@name='failOnError']/option");
+            assertEquals(
+                    List.of("none", "unstable", "failure"),
+                    options.stream().map(DomElement::asNormalizedText).toList());
+        }
+        j.configRoundtrip(project);
+        ACIPluginPublisher saved = project.getPublishersList().get(ACIPluginPublisher.class);
+        assertFalse(saved.isAllowEmpty());
+        assertEquals(ACIPluginPublisher.ErrorBehavior.unstable, saved.getFailOnError());
+        j.assertBuildStatus(Result.UNSTABLE, project.scheduleBuild2(0));
     }
 
     @Test

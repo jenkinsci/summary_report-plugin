@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import hudson.model.ParametersAction;
 import hudson.model.ParametersDefinitionProperty;
+import hudson.model.Result;
 import hudson.model.StringParameterDefinition;
 import hudson.model.StringParameterValue;
 import hudson.plugins.summary_report.report.Section;
@@ -68,9 +69,61 @@ class PipelineTest {
     }
 
     private WorkflowRun run(String name, String script) throws Exception {
+        return run(name, script, Result.SUCCESS);
+    }
+
+    private WorkflowRun run(String name, String script, Result expected) throws Exception {
         WorkflowJob p = j.createProject(WorkflowJob.class, name);
         p.setDefinition(new CpsFlowDefinition(script, true));
-        return j.buildAndAssertSuccess(p);
+        return j.assertBuildStatus(expected, p.scheduleBuild2(0));
+    }
+
+    @Test
+    void missingArchiveStillFailsByDefault() throws Exception {
+        WorkflowRun build = run("noArchive", "node { summaryReport 'missing.xml' }", Result.FAILURE);
+        assertNull(build.getAction(ACIPluginBuildAction.class));
+    }
+
+    @Test
+    void unmatchedPatternsAreOptionalByDefault() throws Exception {
+        WorkflowRun build =
+                run("optional", "node {\n" + report("other.xml", "Other") + "summaryReport 'missing.xml'\n}");
+        j.assertLogContains("No archived artifact matches 'missing.xml'", build);
+    }
+
+    @Test
+    void requiredReportMustMatch() throws Exception {
+        WorkflowRun build = run(
+                "required",
+                "node {\n" + report("other.xml", "Other") + "summaryReport name: 'missing.xml', allowEmpty: false\n}",
+                Result.FAILURE);
+        j.assertLogContains("No archived artifact matches 'missing.xml'", build);
+    }
+
+    @Test
+    void malformedReportCanFailBuildWithoutLosingValidSections() throws Exception {
+        WorkflowRun build = run(
+                "invalid",
+                "node {\n" + report("valid.xml", "Valid")
+                        + "writeFile file: 'bad.xml', text: '<section>'\n"
+                        + "archiveArtifacts 'bad.xml'\n"
+                        + "summaryReport name: '*.xml', failOnError: 'failure'\n}",
+                Result.FAILURE);
+        assertEquals(List.of("Valid"), sectionNames(build));
+        assertEquals(
+                1, build.getAction(ACIPluginBuildAction.class).getFileError().size());
+    }
+
+    @Test
+    void laterPublicationIgnoresEarlierParseErrors() throws Exception {
+        run(
+                "separate",
+                "node {\n" + report("valid.xml", "Valid")
+                        + "writeFile file: 'bad.xml', text: '<section>'\n"
+                        + "archiveArtifacts 'bad.xml'\n"
+                        + "summaryReport name: 'bad.xml', failOnError: 'unstable'\n"
+                        + "summaryReport name: 'missing.xml,valid.xml', allowEmpty: false, failOnError: 'failure'\n}",
+                Result.UNSTABLE);
     }
 
     private static List<String> sectionNames(WorkflowRun b) {

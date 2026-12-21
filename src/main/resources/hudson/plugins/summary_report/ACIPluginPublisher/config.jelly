@@ -37,4 +37,12 @@ THE SOFTWARE.
            description="Show the summary on the project page as well as on the build page. Clear it to show it on the build page only.">
     <f:checkbox/>
   </f:entry>
+  <f:entry title="Allow empty results" field="allowEmpty"
+           description="Uncheck to fail the build if no archived report matches any pattern.">
+    <f:checkbox default="true"/>
+  </f:entry>
+  <f:entry title="Build result on report parsing errors" field="failOnError"
+           description="Select none to keep the current build result.">
+    <f:enum default="none">${it.name()}</f:enum>
+  </f:entry>
 </j:jelly>
