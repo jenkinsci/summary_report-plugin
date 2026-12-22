@@ -24,10 +24,13 @@
 package hudson.plugins.summary_report.report;
 
 import java.util.ArrayList;
+import org.kohsuke.stapler.export.Exported;
+import org.kohsuke.stapler.export.ExportedBean;
 
 /**
  * Class responsible for a table row creation.
  */
+@ExportedBean
 public class Tr {
     private ArrayList<Td> tdList;
 
@@ -42,6 +45,7 @@ public class Tr {
      * Get the column list.
      * @return the tdList
      */
+    @Exported(name = "cells", inline = true)
     public ArrayList<Td> getTdList() {
         return tdList;
     }

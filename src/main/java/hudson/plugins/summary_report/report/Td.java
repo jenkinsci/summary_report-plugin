@@ -23,9 +23,13 @@
  */
 package hudson.plugins.summary_report.report;
 
+import org.kohsuke.stapler.export.Exported;
+import org.kohsuke.stapler.export.ExportedBean;
+
 /**
  * Class responsible for a table column creation.
  */
+@ExportedBean
 public class Td {
     private String tdValue;
     private String bgColor;
@@ -49,6 +53,7 @@ public class Td {
      * Get Column value.
      * @return the tdValue
      */
+    @Exported(name = "value")
     public String getTdValue() {
         return tdValue;
     }
@@ -66,6 +71,7 @@ public class Td {
      * Get Cell title.
      * @return the title
      */
+    @Exported
     public String getTitle() {
         return title;
     }
@@ -185,6 +191,7 @@ public class Td {
      * Get the cdata section.
      * @return the cdata
      */
+    @Exported(name = "text")
     public String getCdata() {
         return cdata;
     }
@@ -200,6 +207,12 @@ public class Td {
         } else {
             this.cdata = this.cdata + cdata;
         }
+    }
+
+    /** @return the link if it is safe, otherwise {@code null}; a relative link is relative to the build */
+    @Exported(name = "href")
+    public String getSafeHref() {
+        return Sanitizer.href(href);
     }
 
     /** @return background color safe for a {@code style} attribute, or {@code null} */

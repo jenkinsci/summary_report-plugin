@@ -24,11 +24,14 @@
 package hudson.plugins.summary_report.report;
 
 import java.util.ArrayList;
+import org.kohsuke.stapler.export.Exported;
+import org.kohsuke.stapler.export.ExportedBean;
 
 /**
  * This class represents one report for one build.
  *
  */
+@ExportedBean
 public class Report {
 
     private ArrayList<Section> reportSection;
@@ -46,6 +49,7 @@ public class Report {
      * @return section
      * 		the current section list
      */
+    @Exported(name = "sections", inline = true)
     public ArrayList<Section> getSection() {
         return reportSection;
     }
