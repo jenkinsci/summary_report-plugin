@@ -23,6 +23,7 @@
  */
 package hudson.plugins.summary_report.report;
 
+import hudson.model.BallColor;
 import org.kohsuke.stapler.export.Exported;
 import org.kohsuke.stapler.export.ExportedBean;
 
@@ -40,6 +41,8 @@ public class Td {
     private String align;
     private String cdata;
     private String title;
+    /** The {@code status} attribute of the report, named as in {@link Field}. */
+    private String buildStatus;
 
     /**
      * Constructor.
@@ -215,6 +218,23 @@ public class Td {
         return Sanitizer.href(href);
     }
 
+    /**
+     * Get the build status shown by the cell.
+     * @return the status attribute of the report
+     */
+    public String getBuildStatus() {
+        return buildStatus;
+    }
+
+    /**
+     * Set the build status shown by the cell.
+     * @param buildStatus
+     *            the status attribute of the report
+     */
+    public void setBuildStatus(final String buildStatus) {
+        this.buildStatus = buildStatus;
+    }
+
     /** @return background color safe for a {@code style} attribute, or {@code null} */
     public String getSafeBgColor() {
         return Sanitizer.color(bgColor);
@@ -223,6 +243,11 @@ public class Td {
     /** @return font color safe for a {@code style} attribute, or {@code null} */
     public String getSafeFontColor() {
         return Sanitizer.color(fontColor);
+    }
+
+    /** @return the core status icon of the build status, or {@code null} if there is none or it is unknown */
+    public BallColor getSafeBuildStatus() {
+        return Sanitizer.status(buildStatus);
     }
 
     /** @return font weight safe for a {@code style} attribute, or {@code null} */

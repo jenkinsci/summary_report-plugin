@@ -23,11 +23,22 @@ THE SOFTWARE.
 -->
 <?jelly escape-by-default='true'?>
 <?jelly escape-by-default='true'?>
-<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:l="/lib/layout">
     <!-- One table cell. Expects: p (Td), b (Table), buildn (link prefix, may be null),
-     headerCell (true in a header row).
-     Jenkins wraps sortable headers in links, so suppress links only in those cells. -->
+     headerCell (true in a header row). -->
+    <j:set var="cellStatus" value="${p.safeBuildStatus}"/>
+    <j:if test="${cellStatus != null}">
+        <!-- the label gives screen readers the status without text that would be copied or sorted.
+         alt is hidden text that is copied and sorted, so only a status alone has it.
+         A cell with a title shows that as its tooltip, so the icon adds none. -->
+        <span role="img" aria-label="${cellStatus.description}">
+            <l:icon src="symbol-status-${cellStatus.iconName}" class="icon-sm summary_report_status"
+                    tooltip="${empty(p.title) ? cellStatus.description : null}"
+                    alt="${empty(p.tdValue) and empty(p.cdata) ? cellStatus.description : null}"/>
+        </span>
+    </j:if>
     <j:if test="${p.tdValue != null}">
+        <!-- Jenkins wraps sortable headers in links, so suppress links only in those cells. -->
         <j:set var="cellHref" value="${headerCell and b.sortable ? null : p.resolveHref(buildn)}"/>
         <j:choose>
             <j:when test="${cellHref != null}">

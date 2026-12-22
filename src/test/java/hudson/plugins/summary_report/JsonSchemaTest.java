@@ -274,9 +274,14 @@ class JsonSchemaTest {
                 valid(
                         "field with every key",
                         content("{'type':'field','name':'n','value':'v','href':'h','titlecolor':'red',"
-                                + "'detailcolor':'blue','text':'t'}")),
+                                + "'detailcolor':'blue','status':'success','text':'t'}")),
                 valid("field with number and boolean", content("{'type':'field','name':412,'value':-1e3,'text':true}")),
                 valid("field with an empty text", content("{'type':'field','text':''}")),
+                // like a color, a status that is not known is ignored when the report is shown
+                valid("field with an unknown status", content("{'type':'field','status':'passed'}")),
+                valid("field with a status as a number", content("{'type':'field','status':1}")),
+                invalid("field status is null", content("{'type':'field','status':null}")),
+                invalid("field status is an array", content("{'type':'field','status':['success']}")),
                 valid("type is the last key", content("{'name':'n','type':'field'}")),
                 invalid("unknown key in a field", content("{'type':'field','colour':'red'}")),
                 invalid("key of a table in a field", content("{'type':'field','rows':[]}")),
@@ -309,8 +314,12 @@ class JsonSchemaTest {
                 valid(
                         "cell with every key",
                         cell("{'value':'v','bgcolor':'b','fontcolor':'f','fontattribute':'bold','title':'t',"
-                                + "'href':'h','align':'right','width':'50','text':'t'}")),
+                                + "'href':'h','align':'right','width':'50','status':'failure','text':'t'}")),
                 valid("cell with number and boolean", cell("{'value':58,'width':200,'fontattribute':700,'text':true}")),
+                valid("cell with an unknown status", cell("{'status':'FAILED'}")),
+                invalid("cell status is null", cell("{'status':null}")),
+                invalid("cell status is an object", cell("{'status':{}}")),
+                invalid("status in a table", content("{'type':'table','rows':[],'status':'success'}")),
                 invalid("unknown key in a cell", cell("{'colspan':2}")),
                 invalid("type in a cell", cell("{'type':'cell'}")),
                 invalid("key of a field in a cell", cell("{'name':'n'}")),

@@ -79,10 +79,10 @@ abstract class ParserTree {
     private static final List<String> ROOT_KEYS = List.of("$schema", "section");
     private static final List<String> SECTION_KEYS = List.of("name", "fontcolor", "order", "content");
     private static final List<String> FIELD_KEYS =
-            List.of("type", "name", "value", "href", "titlecolor", "detailcolor", "text");
+            List.of("type", "name", "value", "href", "titlecolor", "detailcolor", "status", "text");
     private static final List<String> TABLE_KEYS = List.of("type", "sorttable", "header", "rows");
-    private static final List<String> CELL_KEYS =
-            List.of("value", "bgcolor", "fontcolor", "fontattribute", "title", "href", "align", "width", "text");
+    private static final List<String> CELL_KEYS = List.of(
+            "value", "bgcolor", "fontcolor", "fontattribute", "title", "href", "align", "width", "status", "text");
     private static final List<String> TABS_KEYS = List.of("type", "tabs");
     private static final List<String> TAB_KEYS = List.of("name", "content");
     private static final List<String> ACCORDION_KEYS = List.of("type", "name", "open", "content");
@@ -396,7 +396,8 @@ abstract class ParserTree {
                         attribute(path, entry, "value"),
                         attribute(path, entry, "href"),
                         attribute(path, entry, "titlecolor"),
-                        attribute(path, entry, "detailcolor"));
+                        attribute(path, entry, "detailcolor"),
+                        attribute(path, entry, "status"));
                 builder.endField(text(path, entry));
                 break;
             case "table":
@@ -440,7 +441,8 @@ abstract class ParserTree {
                         attribute(cellPath, cell, "title"),
                         attribute(cellPath, cell, "href"),
                         attribute(cellPath, cell, "align"),
-                        attribute(cellPath, cell, "width"));
+                        attribute(cellPath, cell, "width"),
+                        attribute(cellPath, cell, "status"));
                 builder.endCell(text(cellPath, cell));
             }
             builder.endRow();

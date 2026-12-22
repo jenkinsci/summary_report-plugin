@@ -220,6 +220,7 @@ class ParserYamlTest {
                       href: h
                       titlecolor: red
                       detailcolor: blue
+                      status: success
                       text: " two\\nlines "
                 """);
 
@@ -229,6 +230,7 @@ class ParserYamlTest {
         assertEquals("h", field.getHref());
         assertEquals("red", field.getTitleColor());
         assertEquals("blue", field.getDetailColor());
+        assertEquals("success", field.getBuildStatus());
         // the text is taken as it is written
         assertEquals(" two\nlines ", field.getCdata());
     }
@@ -286,6 +288,7 @@ class ParserYamlTest {
                             href: h
                             align: right
                             width: 50
+                            status: failure
                             text: cell text
                           - { value: second }
                         - []
@@ -307,6 +310,7 @@ class ParserYamlTest {
         assertEquals("h", cell.getHref());
         assertEquals("right", cell.getAlign());
         assertEquals("50", cell.getWidth());
+        assertEquals("failure", cell.getBuildStatus());
         assertEquals("cell text", cell.getCdata());
         assertEquals("second", cells.get(1).getTdValue());
     }
@@ -387,6 +391,7 @@ class ParserYamlTest {
         assertNull(field.getTitleColor());
         assertNull(field.getDetailColor());
         assertNull(field.getCdata());
+        assertNull(field.getBuildStatus());
 
         Table table = assertInstanceOf(Table.class, section.getObjectList().get(1));
         assertNull(table.getSorttable());
@@ -400,6 +405,7 @@ class ParserYamlTest {
         assertNull(cell.getAlign());
         assertNull(cell.getWidth());
         assertNull(cell.getCdata());
+        assertNull(cell.getBuildStatus());
 
         Tabs tabs = assertInstanceOf(Tabs.class, section.getObjectList().get(2));
         assertEquals(1, tabs.getTabList().size());
@@ -613,14 +619,14 @@ class ParserYamlTest {
                 "{'section':{'line':'1'}}");
         assertError(
                 "section.content[0]: unknown key 'colour'. "
-                        + "Allowed keys: type, name, value, href, titlecolor, detailcolor, text",
+                        + "Allowed keys: type, name, value, href, titlecolor, detailcolor, status, text",
                 content("{'type':'field','colour':'red'}"));
         assertError(
                 "section.content[1]: unknown key 'tr'. Allowed keys: type, sorttable, header, rows",
                 content("{'type':'field'},{'type':'table','rows':[],'tr':[]}"));
         assertError(
                 "section.content[0].rows[1][2]: unknown key 'colspan'. "
-                        + "Allowed keys: value, bgcolor, fontcolor, fontattribute, title, href, align, width, text",
+                        + "Allowed keys: value, bgcolor, fontcolor, fontattribute, title, href, align, width, status, text",
                 content("{'type':'table','rows':[[],[{},{},{'colspan':2}]]}"));
         assertError(
                 "section.content[0]: unknown key 'name'. Allowed keys: type, tabs",
@@ -633,7 +639,7 @@ class ParserYamlTest {
                 content("{'type':'accordion','rows':[]}"));
         assertError(
                 "section.content[0].content[0]: unknown key 'rows'. "
-                        + "Allowed keys: type, name, value, href, titlecolor, detailcolor, text",
+                        + "Allowed keys: type, name, value, href, titlecolor, detailcolor, status, text",
                 content("{'type':'accordion','content':[{'type':'field','rows':[]}]}"));
     }
 
@@ -801,12 +807,14 @@ class ParserYamlTest {
     @Test
     void errorCarriesThePositionInTheFile() throws Exception {
         assertEquals(
-                q("section.content[0]: unknown key 'colour'. "
-                        + "Allowed keys: type, name, value, href, titlecolor, detailcolor, text (line 3, column 22)"),
+                q(
+                        "section.content[0]: unknown key 'colour'. "
+                                + "Allowed keys: type, name, value, href, titlecolor, detailcolor, status, text (line 3, column 22)"),
                 errorOf("section:\n  content:\n    - { type: field, colour: red }\n"));
         assertEquals(
-                q("section.content[0]: unknown key 'colour'. "
-                        + "Allowed keys: type, name, value, href, titlecolor, detailcolor, text (line 4, column 7)"),
+                q(
+                        "section.content[0]: unknown key 'colour'. "
+                                + "Allowed keys: type, name, value, href, titlecolor, detailcolor, status, text (line 4, column 7)"),
                 errorOf("section:\n  content:\n    - type: field\n      colour: red\n"));
     }
 

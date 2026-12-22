@@ -49,6 +49,33 @@ class SanitizerTest {
     }
 
     @ParameterizedTest
+    @CsvSource({
+        "success, blue",
+        "unstable, yellow",
+        "failure, red",
+        "aborted, aborted",
+        "notbuilt, nobuilt",
+        "not_built, nobuilt",
+        // the values of currentBuild.currentResult in a Pipeline
+        "SUCCESS, blue",
+        "UNSTABLE, yellow",
+        "FAILURE, red",
+        "ABORTED, aborted",
+        "NOT_BUILT, nobuilt",
+        "' Failure ', red"
+    })
+    void statusesUseCoreStatusIcons(String status, String icon) {
+        // the view shows the core symbol "symbol-status-" + icon
+        assertEquals(icon, Sanitizer.status(status).getIconName());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " ", "passed", "FAILED", "not built", "blue", "success\" onclick=\"x"})
+    void unknownStatusesAreIgnored(String status) {
+        assertNull(Sanitizer.status(status), status);
+    }
+
+    @ParameterizedTest
     @ValueSource(
             strings = {
                 "javascript:alert(1)",

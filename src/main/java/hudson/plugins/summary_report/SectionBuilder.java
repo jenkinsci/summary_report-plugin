@@ -137,7 +137,8 @@ final class SectionBuilder {
             final String value,
             final String href,
             final String titleColor,
-            final String detailColor) {
+            final String detailColor,
+            final String status) {
         inField = true;
         field = new Field();
         field.setFieldName(name);
@@ -145,6 +146,7 @@ final class SectionBuilder {
         field.setHref(href);
         field.setTitleColor(titleColor);
         field.setDetailColor(detailColor);
+        field.setBuildStatus(status);
     }
 
     /**
@@ -217,7 +219,8 @@ final class SectionBuilder {
             final String title,
             final String href,
             final String align,
-            final String width) {
+            final String width,
+            final String status) {
         inCell = true;
         cell = new Td();
         cell.setTdValue(value);
@@ -228,6 +231,7 @@ final class SectionBuilder {
         cell.setHref(href);
         cell.setAlign(align);
         cell.setWidth(width);
+        cell.setBuildStatus(status);
     }
 
     /**
