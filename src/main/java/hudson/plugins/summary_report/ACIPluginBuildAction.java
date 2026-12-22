@@ -153,11 +153,11 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
             } else {
                 ArrayList<String> list = new ArrayList<String>();
                 list.add("#FF0000"); // titleColor
-                list.add(Messages.ACIPluginBuildAction_ParsingFileError()); // fieldName
+                list.add("Parsing File Error"); // fieldName
                 list.add("#000000"); // detailColor
                 list.add(build.getNumber() + "/artifact/" + key); // href project page
                 list.add("artifact/" + key); // href build page
-                list.add(Messages.ACIPluginBuildAction_Cause(resParse)); // fieldValue
+                list.add("Cause : " + resParse); // fieldValue
                 fileError.add(list);
             }
         }

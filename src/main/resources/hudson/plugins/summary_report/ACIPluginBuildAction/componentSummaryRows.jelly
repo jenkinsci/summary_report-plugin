@@ -36,7 +36,7 @@ THE SOFTWARE.
     </j:forEach>
     <j:forEach var="c" items="${fileErrors}">
         <t:summary icon="symbol-warning">
-            <div class="summary_report_build summary_report_error">${c[1]}: <a href="${c[fileErrorHrefIndex]}">${c[5]}</a></div>
+            <div class="summary_report_build summary_report_error">${%ParsingFileError}: <a href="${c[fileErrorHrefIndex]}">${c[5]}</a></div>
         </t:summary>
     </j:forEach>
 </j:jelly>
