@@ -275,7 +275,7 @@ Reports are produced by builds, so the plugin only accepts safe values. A value 
 
 | Kind                                                      | Accepted values                                                              |
 |-----------------------------------------------------------|------------------------------------------------------------------------------|
-| Colors (`fontcolor`, `bgcolor`, `titlecolor`, `detailcolor`) | a color name (`red`), a hex value (`#f00`, `#ff0000`, `#ff000080`), `rgb()`/`rgba()`/`hsl()`/`hsla()` with numbers |
+| Colors (`fontcolor`, `bgcolor`, `titlecolor`, `detailcolor`) | Jenkins theme colors (`success`, `warning`, `danger`, `info`, `muted`, `text`, `background`), a color name (`red`), a hex value (`#f00`, `#ff0000`, `#ff000080`), `rgb()`/`rgba()`/`hsl()`/`hsla()` with numbers |
 | `width`                                                   | a number, optionally followed by `px`, `%`, `em`, `rem`, `ex`, `ch`, `vw`, `vh` or `pt` |
 | `fontattribute`                                           | `normal`, `bold`, `bolder`, `lighter`, `100` … `900`                           |
 | `align`                                                   | `left`, `center`, `right`, `justify`                                         |

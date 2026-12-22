@@ -70,7 +70,7 @@ public final class Sanitizer {
      * Sanitize a CSS color.
      *
      * @param value raw value from the report
-     * @return the value if it is a safe CSS color, otherwise {@code null}
+     * @return a Jenkins theme variable or a safe CSS color, otherwise {@code null}
      */
     @CheckForNull
     public static String color(@CheckForNull String value) {
@@ -78,9 +78,15 @@ public final class Sanitizer {
         if (v == null) {
             return null;
         }
-        if (HEX_COLOR.matcher(v).matches()
-                || NAMED_COLOR.matcher(v).matches()
-                || FUNCTION_COLOR.matcher(v).matches()) {
+        if (NAMED_COLOR.matcher(v).matches()) {
+            return switch (v) {
+                case "success", "warning", "danger", "info", "text" -> "var(--" + v + "-color)";
+                case "muted" -> "var(--text-color-secondary)";
+                case "background" -> "var(--background)";
+                default -> v;
+            };
+        }
+        if (HEX_COLOR.matcher(v).matches() || FUNCTION_COLOR.matcher(v).matches()) {
             return v;
         }
         return null;

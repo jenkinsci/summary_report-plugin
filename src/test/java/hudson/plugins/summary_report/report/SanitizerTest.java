@@ -28,9 +28,25 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class SanitizerTest {
+
+    @ParameterizedTest
+    @CsvSource({
+        "success, var(--success-color)",
+        "warning, var(--warning-color)",
+        "danger, var(--danger-color)",
+        "info, var(--info-color)",
+        "muted, var(--text-color-secondary)",
+        "text, var(--text-color)",
+        "background, var(--background)"
+    })
+    void themeColorsUseJenkinsVariables(String name, String css) {
+        assertEquals(css, Sanitizer.color(name));
+        assertNull(Sanitizer.color(css));
+    }
 
     @ParameterizedTest
     @ValueSource(
