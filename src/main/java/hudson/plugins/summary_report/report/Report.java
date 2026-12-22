@@ -61,12 +61,16 @@ public class Report {
     }
 
     /**
-     * Add a new section to the report.
+     * Add a new section to the report, after every section with the same or a lower order.
      *
      * @param section
      * 		The section to add in the list of sections
      */
     public void addSection(final Section section) {
-        this.reportSection.add(section);
+        int index = this.reportSection.size();
+        while (index > 0 && this.reportSection.get(index - 1).getOrder() > section.getOrder()) {
+            index--;
+        }
+        this.reportSection.add(index, section);
     }
 }

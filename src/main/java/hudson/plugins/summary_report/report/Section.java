@@ -159,4 +159,17 @@ public class Section {
     public void setFileName(final String fileName) {
         this.fileName = fileName;
     }
+
+    /** Where the section is shown: lower first. {@code null} when the report sets none. */
+    private Integer order;
+
+    /** @return where the section is shown, lower first; 0 when the report sets none */
+    public int getOrder() {
+        return order == null ? 0 : order;
+    }
+
+    /** @param order where the section is shown, lower first, or {@code null} for none */
+    public void setOrder(final Integer order) {
+        this.order = order;
+    }
 }

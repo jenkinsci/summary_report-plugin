@@ -272,7 +272,8 @@ public class ParserXml {
                             attributes.getValue("name"),
                             attributes.getValue("line"),
                             attributes.getValue("column"),
-                            attributes.getValue("fontcolor"));
+                            attributes.getValue("fontcolor"),
+                            attributes.getValue("order"));
                     break;
                 case "tabs":
                     builder.startTabs();
