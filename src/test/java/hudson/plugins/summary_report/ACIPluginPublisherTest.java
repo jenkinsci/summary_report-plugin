@@ -48,6 +48,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
 import org.htmlunit.html.DomElement;
 import org.htmlunit.html.HtmlAnchor;
 import org.htmlunit.html.HtmlPage;
@@ -161,11 +162,79 @@ class ACIPluginPublisherTest {
     }
 
     @Test
+    void legacyFileErrorsSurviveReloadAndLinkToTheArchivedReport() throws Exception {
+        FreeStyleBuild build = buildWithReport("legacy-errors", "<section name=\"broken\">", true);
+        Path buildFile = build.getRootDir().toPath().resolve("build.xml");
+        String legacy = """
+                <fileError>
+                  <list>
+                    <string>#FF0000</string>
+                    <string>Parsing File Error</string>
+                    <string>#000000</string>
+                    <string>1/artifact/report.xml</string>
+                    <string>artifact/report.xml</string>
+                    <string>Cause : legacy failure</string>
+                  </list>
+                  <list>
+                    <string>#FF0000</string>
+                    <string>Parsing File Error</string>
+                    <string>#000000</string>
+                    <string>1\\artifact\\dir\\report.xml</string>
+                    <string>artifact\\dir\\report.xml</string>
+                    <string>Windows failure</string>
+                  </list>
+                  <list>
+                    <string>#FF0000</string>
+                    <string>Parsing File Error</string>
+                    <string>#000000</string>
+                    <string>1/unknown</string>
+                    <string>unknown</string>
+                    <string>Unlinked failure</string>
+                  </list>
+                </fileError>""";
+        Files.writeString(
+                buildFile,
+                Files.readString(buildFile)
+                        .replaceFirst("(?s)<fileErrors>.*?</fileErrors>", Matcher.quoteReplacement(legacy)));
+        build.reload();
+        assertEquals(
+                3, build.getAction(ACIPluginBuildAction.class).getFileError().size());
+        var error = build.getAction(ACIPluginBuildAction.class).getFileError().get(0);
+        assertEquals("report.xml", error.getFileName());
+        assertEquals("Cause : legacy failure", error.getMessage());
+
+        build.save();
+        assertFalse(Files.readString(buildFile).contains("<fileError>"));
+        build.reload();
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            HtmlPage buildPage = wc.getPage(build);
+            HtmlPage jobPage = wc.getPage(build.getParent());
+            assertEquals(
+                    "artifact/report.xml",
+                    buildPage.getAnchorByText("Cause : legacy failure").getHrefAttribute());
+            assertEquals(
+                    "1/artifact/report.xml",
+                    jobPage.getAnchorByText("Cause : legacy failure").getHrefAttribute());
+            assertEquals(
+                    "artifact/dir/report.xml",
+                    buildPage.getAnchorByText("Windows failure").getHrefAttribute());
+            assertEquals(
+                    "1/artifact/dir/report.xml",
+                    jobPage.getAnchorByText("Windows failure").getHrefAttribute());
+            for (HtmlPage page : List.of(buildPage, jobPage)) {
+                assertTrue(page.asNormalizedText().contains("Unlinked failure"));
+                assertTrue(page.getByXPath("//a[normalize-space(.)='Unlinked failure']")
+                        .isEmpty());
+            }
+        }
+    }
+
+    @Test
     void invalidReportIsShownAsError() throws Exception {
         FreeStyleBuild build = buildWithReport("broken", "<section name=\"x\">", true);
         ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
         assertEquals(1, action.getFileError().size());
-        assertEquals("artifact/report.xml", action.getFileError().get(0).get(4));
+        assertEquals("artifact/report.xml", action.getFileError().get(0).resolveHref(null));
 
         try (JenkinsRule.WebClient wc = j.createWebClient()) {
             String text = wc.getPage(build).asNormalizedText();
@@ -191,9 +260,9 @@ class ACIPluginPublisherTest {
                 assertNotNull(action);
                 assertTrue(action.getReport().getSection().isEmpty());
                 assertEquals(1, action.getFileError().size());
-                assertEquals("Parsing File Error", action.getFileError().get(0).get(1));
-                assertEquals("artifact/report.xml", action.getFileError().get(0).get(4));
-                String cause = action.getFileError().get(0).get(5);
+                assertEquals("report.xml", action.getFileError().get(0).getFileName());
+                assertEquals("artifact/report.xml", action.getFileError().get(0).resolveHref(null));
+                String cause = action.getFileError().get(0).getMessage();
                 assertTrue(cause.contains("DOCTYPE"), cause);
                 assertFalse(cause.contains(marker), cause);
 
@@ -265,9 +334,9 @@ class ACIPluginPublisherTest {
         ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
         assertTrue(action.getReport().getSection().isEmpty());
         assertEquals(1, action.getFileError().size());
-        assertEquals("1/artifact/report.json", action.getFileError().get(0).get(3));
-        assertEquals("artifact/report.json", action.getFileError().get(0).get(4));
-        String cause = action.getFileError().get(0).get(5);
+        assertEquals("1/artifact/report.json", action.getFileError().get(0).resolveHref("1/"));
+        assertEquals("artifact/report.json", action.getFileError().get(0).resolveHref(null));
+        String cause = action.getFileError().get(0).getMessage();
         assertTrue(cause.startsWith("Cause : section: unknown key \"colour\"."), cause);
 
         try (JenkinsRule.WebClient wc = j.createWebClient()) {
@@ -303,8 +372,8 @@ class ACIPluginPublisherTest {
         assertEquals("XmlSection", sections.get(1).getSectionName());
 
         assertEquals(1, action.getFileError().size());
-        assertEquals("artifact/report.json5", action.getFileError().get(0).get(4));
-        String cause = action.getFileError().get(0).get(5);
+        assertEquals("artifact/report.json5", action.getFileError().get(0).resolveHref(null));
+        String cause = action.getFileError().get(0).getMessage();
         assertTrue(cause.startsWith("Cause : line 1, column 1: "), cause);
     }
 
@@ -348,9 +417,9 @@ class ACIPluginPublisherTest {
         ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
         assertTrue(action.getReport().getSection().isEmpty());
         assertEquals(1, action.getFileError().size());
-        assertEquals("1/artifact/report.yml", action.getFileError().get(0).get(3));
-        assertEquals("artifact/report.yml", action.getFileError().get(0).get(4));
-        String cause = action.getFileError().get(0).get(5);
+        assertEquals("1/artifact/report.yml", action.getFileError().get(0).resolveHref("1/"));
+        assertEquals("artifact/report.yml", action.getFileError().get(0).resolveHref(null));
+        String cause = action.getFileError().get(0).getMessage();
         assertTrue(cause.startsWith("Cause : section: unknown key \"colour\"."), cause);
 
         try (JenkinsRule.WebClient wc = j.createWebClient()) {
@@ -392,10 +461,10 @@ class ACIPluginPublisherTest {
         assertEquals(List.of("C.YML", "D.Yaml", "a.yml", "b.yaml"), names);
 
         assertEquals(2, action.getFileError().size());
-        assertEquals("artifact/e.yaml5", action.getFileError().get(0).get(4));
-        assertTrue(action.getFileError().get(0).get(5).startsWith("Cause : line 1, column 1: "));
-        assertEquals("artifact/f.yml.txt", action.getFileError().get(1).get(4));
-        assertTrue(action.getFileError().get(1).get(5).startsWith("Cause : line 1, column 1: "));
+        assertEquals("artifact/e.yaml5", action.getFileError().get(0).resolveHref(null));
+        assertTrue(action.getFileError().get(0).getMessage().startsWith("Cause : line 1, column 1: "));
+        assertEquals("artifact/f.yml.txt", action.getFileError().get(1).resolveHref(null));
+        assertTrue(action.getFileError().get(1).getMessage().startsWith("Cause : line 1, column 1: "));
     }
 
     @Test

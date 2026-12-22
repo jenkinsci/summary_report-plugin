@@ -143,7 +143,7 @@ public class ACIPluginProjectAction implements Action {
      * 		The last FileError
      */
     @CheckForNull
-    public ArrayList<ArrayList<String>> getFileError() {
+    public ArrayList<ACIPluginBuildAction.FileError> getFileError() {
         ACIPluginBuildAction resultAction = getLastBuildAction();
         return resultAction == null ? null : resultAction.getFileError();
     }
