@@ -77,7 +77,7 @@ abstract class ParserTree {
     private static final long MAX_TOKENS = 250_000L;
 
     private static final List<String> ROOT_KEYS = List.of("$schema", "section");
-    private static final List<String> SECTION_KEYS = List.of("name", "fontcolor", "content");
+    private static final List<String> SECTION_KEYS = List.of("name", "fontcolor", "order", "content");
     private static final List<String> FIELD_KEYS =
             List.of("type", "name", "value", "href", "titlecolor", "detailcolor", "text");
     private static final List<String> TABLE_KEYS = List.of("type", "sorttable", "header", "rows");
@@ -334,7 +334,11 @@ abstract class ParserTree {
         require("section", Kind.OBJECT, section);
         checkKeys("section", section, SECTION_KEYS);
         builder.startSection(
-                attribute("section", section, "name"), null, null, attribute("section", section, "fontcolor"));
+                attribute("section", section, "name"),
+                null,
+                null,
+                attribute("section", section, "fontcolor"),
+                attribute("section", section, "order"));
         walkContent("section.content", section.members.get("content"), null, builder);
         builder.endSection();
     }

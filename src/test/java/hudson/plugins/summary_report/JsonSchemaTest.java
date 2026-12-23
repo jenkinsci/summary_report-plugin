@@ -241,6 +241,10 @@ class JsonSchemaTest {
                 // ---- the section
                 valid("section attributes", "{'section':{'name':'n','fontcolor':'#1d4ed8'}}"),
                 valid("section attributes as number and boolean", "{'section':{'name':1.50,'fontcolor':false}}"),
+                valid("section order", "{'section':{'order':-1}}"),
+                valid("section order as a string", "{'section':{'order':'2'}}"),
+                invalid("section order is null", "{'section':{'order':null}}"),
+                invalid("section order is an array", "{'section':{'order':[1]}}"),
                 valid("empty content", content("")),
                 invalid("unknown key in the section", "{'section':{'line':'1'}}"),
                 invalid("section name is an object", "{'section':{'name':{}}}"),
