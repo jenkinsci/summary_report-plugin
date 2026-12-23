@@ -40,10 +40,13 @@ import java.util.List;
 import java.util.Locale;
 import jenkins.model.RunAction2;
 import jenkins.tasks.SimpleBuildStep;
+import org.kohsuke.stapler.export.Exported;
+import org.kohsuke.stapler.export.ExportedBean;
 
 /**
  * Class describing action performed on build page.
  */
+@ExportedBean
 public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildStep.LastBuildAction, RunAction2 {
 
     /**
@@ -199,8 +202,9 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
     }
 
     /**
-     * Get Report.
+     * Get Report. In the REST API, the report is shown from {@code depth=1} of the build.
      */
+    @Exported(inline = true)
     public Report getReport() {
         return report;
     }

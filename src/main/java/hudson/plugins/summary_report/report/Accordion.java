@@ -24,10 +24,13 @@
 package hudson.plugins.summary_report.report;
 
 import java.util.ArrayList;
+import org.kohsuke.stapler.export.Exported;
+import org.kohsuke.stapler.export.ExportedBean;
 
 /**
  * Class responsible for a accordion creation.
  */
+@ExportedBean
 public class Accordion {
 
     private String status;
@@ -47,6 +50,7 @@ public class Accordion {
      * Get the status.
      * @return the status
      */
+    @Exported(name = "type")
     public String getStatus() {
         return status;
     }
@@ -64,6 +68,7 @@ public class Accordion {
      * Get the name of the accordion.
      * @return the accordionName
      */
+    @Exported(name = "name")
     public String getAccordionName() {
         return accordionName;
     }
@@ -95,6 +100,7 @@ public class Accordion {
      * Get the value of to the current object list.
      * @return the objectList
      */
+    @Exported(name = "content", inline = true)
     public ArrayList<Object> getObjectList() {
         return objectList;
     }

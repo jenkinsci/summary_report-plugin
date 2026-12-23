@@ -50,9 +50,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
+import net.sf.json.JSONArray;
+import net.sf.json.JSONObject;
 import org.htmlunit.html.DomElement;
 import org.htmlunit.html.HtmlAnchor;
 import org.htmlunit.html.HtmlPage;
+import org.htmlunit.xml.XmlPage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule;
@@ -1021,6 +1024,99 @@ class ACIPluginPublisherTest {
         try (JenkinsRule.WebClient wc = j.createWebClient()) {
             assertTrue(wc.getPage(build).asNormalizedText().contains("OnlyOnBuildPage"));
             assertFalse(wc.getPage(build.getParent()).asNormalizedText().contains("OnlyOnBuildPage"));
+        }
+    }
+
+    private static final String API_REPORT = "<section name=\"ApiSection\" fontcolor=\"#111111\">"
+            + "<field name=\"Status\" value=\"passed\" href=\"artifact/log.txt\""
+            + " titlecolor=\"#222222\" detailcolor=\"#333333\">details</field>"
+            + "<field name=\"Unsafe\" value=\"link\" href=\"javascript:alert(1)\"/>"
+            + "<table sorttable=\"yes\"><tr><td value=\"Module\"/><td value=\"Tests\"/></tr>"
+            + "<tr><td value=\"core\" title=\"all passed\" bgcolor=\"#444444\" fontcolor=\"#555555\""
+            + " fontattribute=\"bold\" align=\"center\" width=\"200\"/><td value=\"412\"/></tr></table>"
+            + "<tabs><tab name=\"Tab1\"><field name=\"InTab\" value=\"t\"/></tab></tabs>"
+            + "<accordion name=\"Acc1\" open=\"yes\"><field name=\"InAccordion\" value=\"a\"/></accordion>"
+            + "</section>";
+
+    private static JSONObject summaryAction(JSONObject build) {
+        for (Object action : build.getJSONArray("actions")) {
+            JSONObject a = (JSONObject) action;
+            if (ACIPluginBuildAction.class.getName().equals(a.optString("_class"))) {
+                return a;
+            }
+        }
+        throw new AssertionError("no summary action in " + build);
+    }
+
+    @Test
+    void reportIsExportedInRestApi() throws Exception {
+        FreeStyleBuild build = buildWithReport("api", API_REPORT, true);
+
+        // the report is in the build's api/json from depth 1
+        assertFalse(summaryAction(j.getJSON(build.getUrl() + "api/json").getJSONObject())
+                .has("report"));
+        JSONObject report = summaryAction(
+                        j.getJSON(build.getUrl() + "api/json?depth=1").getJSONObject())
+                .getJSONObject("report");
+
+        JSONObject section = report.getJSONArray("sections").getJSONObject(0);
+        assertEquals("ApiSection", section.getString("name"));
+        JSONArray content = section.getJSONArray("content");
+
+        JSONObject field = content.getJSONObject(0);
+        assertEquals(Field.class.getName(), field.getString("_class"));
+        assertEquals("field", field.getString("type"));
+        assertEquals("Status", field.getString("name"));
+        assertEquals("passed", field.getString("value"));
+        assertEquals("artifact/log.txt", field.getString("href"));
+        assertEquals("details", field.getString("text"));
+        // an unsafe link is left out, as on the build page
+        assertTrue(content.getJSONObject(1).getJSONObject("href").isNullObject());
+
+        JSONObject table = content.getJSONObject(2);
+        assertEquals("table", table.getString("type"));
+        assertTrue(table.getBoolean("header"));
+        JSONObject cell = table.getJSONArray("rows")
+                .getJSONObject(1)
+                .getJSONArray("cells")
+                .getJSONObject(0);
+        assertEquals("core", cell.getString("value"));
+        assertEquals("all passed", cell.getString("title"));
+
+        assertEquals("tabs", content.getJSONObject(3).getString("type"));
+        JSONObject tab = content.getJSONObject(3).getJSONArray("tabs").getJSONObject(0);
+        assertEquals("Tab1", tab.getString("name"));
+        assertEquals("InTab", tab.getJSONArray("content").getJSONObject(0).getString("name"));
+
+        JSONObject accordion = content.getJSONObject(4);
+        assertEquals("accordion", accordion.getString("type"));
+        assertEquals("Acc1", accordion.getString("name"));
+        assertEquals(
+                "InAccordion",
+                accordion.getJSONArray("content").getJSONObject(0).getString("name"));
+
+        // styling is not exported
+        String exported = report.toString();
+        for (String styling :
+                List.of("#", "color", "bold", "center", "width", "sorttable", "status", "open", "javascript")) {
+            assertFalse(exported.contains(styling), styling + " in " + exported);
+        }
+
+        // a job's api/json?depth=1 does not hold the reports of its builds, depth=2 does
+        assertFalse(j.getJSON(build.getParent().getUrl() + "api/json?depth=1")
+                .getContentAsString()
+                .contains("ApiSection"));
+        assertTrue(j.getJSON(build.getParent().getUrl() + "api/json?depth=2")
+                .getContentAsString()
+                .contains("ApiSection"));
+
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            XmlPage xml = wc.goToXml(build.getUrl() + "api/xml?depth=1");
+            j.assertXPathValue(xml, "//report/section/name", "ApiSection");
+            j.assertXPathValue(xml, "//report/section/content[1]/name", "Status");
+            j.assertXPathValue(xml, "//report/section/content[1]/value", "passed");
+            j.assertXPathValue(xml, "//report/section/content[3]/row[2]/cell[1]/value", "core");
+            assertFalse(xml.getWebResponse().getContentAsString().contains("#444444"));
         }
     }
 }

@@ -23,9 +23,13 @@
  */
 package hudson.plugins.summary_report.report;
 
+import org.kohsuke.stapler.export.Exported;
+import org.kohsuke.stapler.export.ExportedBean;
+
 /**
  * Class responsible for a accordion creation.
  */
+@ExportedBean
 public class Field {
 
     private String status;
@@ -47,6 +51,7 @@ public class Field {
      * Get the status.
      * @return the status
      */
+    @Exported(name = "type")
     public String getStatus() {
         return status;
     }
@@ -64,6 +69,7 @@ public class Field {
      * Get Field Name.
      * @return the fieldName
      */
+    @Exported(name = "name")
     public String getFieldName() {
         return fieldName;
     }
@@ -81,6 +87,7 @@ public class Field {
      * Get the value of the field.
      * @return the fieldValue
      */
+    @Exported(name = "value")
     public String getFieldValue() {
         return fieldValue;
     }
@@ -98,6 +105,7 @@ public class Field {
      * Get cdata section of the field.
      * @return The cdata section
      */
+    @Exported(name = "text")
     public String getCdata() {
         return cdata;
     }
@@ -164,6 +172,12 @@ public class Field {
      */
     public void setDetailColor(final String detailColor) {
         this.detailColor = detailColor;
+    }
+
+    /** @return the link if it is safe, otherwise {@code null}; a relative link is relative to the build */
+    @Exported(name = "href")
+    public String getSafeHref() {
+        return Sanitizer.href(href);
     }
 
     /** @return title color safe for a {@code style} attribute, or {@code null} */

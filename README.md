@@ -30,6 +30,7 @@ Your build writes one or more small XML files. The plugin turns them into fields
   - [Complete example](#complete-example)
 - [JSON reports](#json-reports)
 - [YAML reports](#yaml-reports)
+- [REST API](#rest-api)
 - [Security](#security)
 - [Contributing](#contributing)
 - [Maintainers](#maintainers)
@@ -388,6 +389,69 @@ Some rules are for YAML only:
 The limits are the ones of JSON reports: a file can be at most **1 MiB**, mappings and lists can be nested at
 most **16** levels deep, a file can have at most **250,000** tokens and a number that is not in quotes can have
 at most **100** digits.
+
+## REST API
+
+The summary is part of the build's [remote access API](https://www.jenkins.io/doc/book/using/remote-access-api/),
+so scripts and dashboards can read its values. It is included from `depth=1`:
+
+```bash
+curl -u user:api-token "https://jenkins.example.com/job/my-job/42/api/json?depth=1"
+```
+
+`api/xml?depth=1` gives the same data as XML. To get only part of the summary, use `tree`. This example
+returns each section's name and the name and value of its top-level fields (`-g` stops curl from reading the
+brackets):
+
+```bash
+curl -g -u user:api-token "https://jenkins.example.com/job/my-job/42/api/json?tree=actions[report[sections[name,content[name,value]]]]"
+```
+
+The summary is the action whose `_class` is `hudson.plugins.summary_report.ACIPluginBuildAction`:
+
+```json
+{
+  "_class": "hudson.plugins.summary_report.ACIPluginBuildAction",
+  "report": {
+    "sections": [
+      {
+        "content": [
+          {
+            "_class": "hudson.plugins.summary_report.report.Field",
+            "href": null,
+            "name": "Build status",
+            "text": null,
+            "type": "field",
+            "value": "All targets succeeded"
+          },
+          {
+            "_class": "hudson.plugins.summary_report.report.Table",
+            "header": true,
+            "rows": [
+              { "cells": [ { "href": null, "text": null, "title": null, "value": "Module" } ] },
+              { "cells": [ { "href": null, "text": null, "title": null, "value": "core" } ] }
+            ],
+            "type": "table"
+          }
+        ],
+        "name": "Build Summary"
+      }
+    ]
+  }
+}
+```
+
+- The `type` of each `content` entry says what it is: `field`, `table`, `tabs` or `accordion`, as in JSON reports.
+- The keys follow [JSON reports](#json-reports). A field has `name`, `value`, `href` and `text`. A table has
+  `header` and `rows`; each row has `cells`, and each cell has `value`, `title`, `href` and `text`. Tabs have
+  `tabs`, each with a `name` and `content`. An accordion has a `name` and `content`.
+- `header` is `true` when the first row of a table is a header row, which is also the case for sortable tables.
+- Colors, font weight, alignment, width, sorting and `open` are not included.
+- `href` is the link from the report after the same safety check as the build page: an unsafe link is `null`,
+  and a relative link is relative to the build.
+- A report file that could not be read is left out. Its error is shown on the build page only.
+- A job's `api/json` includes the summaries of its builds only from `depth=2`. For a job with many builds that
+  is a lot of data, so use `tree` to ask for what you need.
 
 ## Security
 
