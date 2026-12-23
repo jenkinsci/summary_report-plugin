@@ -25,7 +25,7 @@ package hudson.plugins.summary_report.report;
 
 /**
  * The rule for an attribute that switches something on: {@code sorttable} and {@code header} of a table,
- * {@code open} of an accordion.
+ * {@code open} of an accordion, {@code delta} of a field.
  */
 final class Flags {
 

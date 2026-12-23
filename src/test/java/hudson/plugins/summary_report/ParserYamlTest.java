@@ -221,6 +221,8 @@ class ParserYamlTest {
                       titlecolor: red
                       detailcolor: blue
                       status: success
+                      delta: true
+                      higher-is-better: false
                       text: " two\\nlines "
                 """);
 
@@ -231,6 +233,8 @@ class ParserYamlTest {
         assertEquals("red", field.getTitleColor());
         assertEquals("blue", field.getDetailColor());
         assertEquals("success", field.getBuildStatus());
+        assertTrue(field.isDelta());
+        assertFalse(field.isHigherIsBetter());
         // the text is taken as it is written
         assertEquals(" two\nlines ", field.getCdata());
     }
@@ -619,7 +623,8 @@ class ParserYamlTest {
                 "{'section':{'line':'1'}}");
         assertError(
                 "section.content[0]: unknown key 'colour'. "
-                        + "Allowed keys: type, name, value, href, titlecolor, detailcolor, status, text",
+                        + "Allowed keys: type, name, value, href, titlecolor, detailcolor, status, delta, "
+                        + "higher-is-better, text",
                 content("{'type':'field','colour':'red'}"));
         assertError(
                 "section.content[1]: unknown key 'tr'. Allowed keys: type, sorttable, header, rows",
@@ -639,7 +644,8 @@ class ParserYamlTest {
                 content("{'type':'accordion','rows':[]}"));
         assertError(
                 "section.content[0].content[0]: unknown key 'rows'. "
-                        + "Allowed keys: type, name, value, href, titlecolor, detailcolor, status, text",
+                        + "Allowed keys: type, name, value, href, titlecolor, detailcolor, status, delta, "
+                        + "higher-is-better, text",
                 content("{'type':'accordion','content':[{'type':'field','rows':[]}]}"));
     }
 
@@ -807,14 +813,14 @@ class ParserYamlTest {
     @Test
     void errorCarriesThePositionInTheFile() throws Exception {
         assertEquals(
-                q(
-                        "section.content[0]: unknown key 'colour'. "
-                                + "Allowed keys: type, name, value, href, titlecolor, detailcolor, status, text (line 3, column 22)"),
+                q("section.content[0]: unknown key 'colour'. "
+                        + "Allowed keys: type, name, value, href, titlecolor, detailcolor, status, delta, "
+                        + "higher-is-better, text (line 3, column 22)"),
                 errorOf("section:\n  content:\n    - { type: field, colour: red }\n"));
         assertEquals(
-                q(
-                        "section.content[0]: unknown key 'colour'. "
-                                + "Allowed keys: type, name, value, href, titlecolor, detailcolor, status, text (line 4, column 7)"),
+                q("section.content[0]: unknown key 'colour'. "
+                        + "Allowed keys: type, name, value, href, titlecolor, detailcolor, status, delta, "
+                        + "higher-is-better, text (line 4, column 7)"),
                 errorOf("section:\n  content:\n    - type: field\n      colour: red\n"));
     }
 

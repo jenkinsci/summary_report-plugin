@@ -23,7 +23,7 @@ THE SOFTWARE.
 -->
 <?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
-    <!-- The fields, tables, accordions and tabs of one section. Expects: a (Section), indexA, projectname, buildn. -->
+    <!-- The fields, tables, accordions and tabs of one section. Expects: a (Section), indexA, projectname, changes, buildn. -->
     <!-- remembered UI state is keyed by report file; older builds have no file name and use the position -->
     <j:set var="sectionKey" value="${a.fileName != null ? a.fileName : indexA}"/>
     <j:forEach var="b" items="${a.objectList}" indexVar="indexB">

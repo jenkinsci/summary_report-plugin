@@ -151,7 +151,8 @@ public class Section {
 
     /**
      * Report file this section was read from, relative to the artifacts directory.
-     * Used to give each tab set and accordion its own remembered state.
+     * Used to give each tab set and accordion its own remembered state, and to find the same section in the
+     * previous build.
      */
     private String fileName;
 

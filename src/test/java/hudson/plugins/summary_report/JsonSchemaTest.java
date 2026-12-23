@@ -274,7 +274,8 @@ class JsonSchemaTest {
                 valid(
                         "field with every key",
                         content("{'type':'field','name':'n','value':'v','href':'h','titlecolor':'red',"
-                                + "'detailcolor':'blue','status':'success','text':'t'}")),
+                                + "'detailcolor':'blue','status':'success','delta':true,'higher-is-better':false,"
+                                + "'text':'t'}")),
                 valid("field with number and boolean", content("{'type':'field','name':412,'value':-1e3,'text':true}")),
                 valid("field with an empty text", content("{'type':'field','text':''}")),
                 // like a color, a status that is not known is ignored when the report is shown
