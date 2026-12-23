@@ -31,7 +31,7 @@ THE SOFTWARE.
         <script type="text/javascript" src="${resURL}/plugin/summary_report/js/summary_report.js"/>
         <div class="summary_report_project">
             <h2 class="summary_report_project_caption">
-                Result of${' '}<a href="${rootURL}/${lastBuild.url}">build #${lastBuild.number}</a>
+                ${%ResultOf}${' '}<a href="${rootURL}/${lastBuild.url}">${%BuildNumber(lastBuild.number.toString())}</a>
             </h2>
             <j:set var="report" value="${it.report}"/>
             <j:set var="fileErrors" value="${it.fileError}"/>

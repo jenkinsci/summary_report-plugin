@@ -41,6 +41,7 @@ import java.util.List;
 import jenkins.tasks.SimpleBuildStep;
 import org.apache.tools.ant.Project;
 import org.apache.tools.ant.types.FileSet;
+import org.jvnet.localizer.Localizable;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.DataBoundSetter;
 
@@ -67,9 +68,19 @@ public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
     private ErrorBehavior failOnError;
 
     public enum ErrorBehavior {
-        none,
-        unstable,
-        failure
+        none(Messages._ACIPluginPublisher_ErrorBehavior_None()),
+        unstable(Messages._ACIPluginPublisher_ErrorBehavior_Unstable()),
+        failure(Messages._ACIPluginPublisher_ErrorBehavior_Failure());
+
+        private final Localizable displayName;
+
+        ErrorBehavior(Localizable displayName) {
+            this.displayName = displayName;
+        }
+
+        public String getDisplayName() {
+            return displayName.toString();
+        }
     }
 
     public boolean isAllowEmpty() {
@@ -206,7 +217,7 @@ public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
         }
 
         if (filesToParse.isEmpty()) {
-            listener.getLogger().println("[Summary Display] No archived artifact matches '" + pattern + "'");
+            listener.getLogger().println(Messages.ACIPluginPublisher_NoMatchingArtifact(pattern));
             if (!isAllowEmpty()) {
                 build.setResult(Result.FAILURE);
             }
@@ -231,14 +242,12 @@ public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
             parseFailed = buildAction.getFileError().size() > previousErrors;
         }
         for (String skipped : skippedFiles) {
-            listener.getLogger()
-                    .println("[Summary Display] Skipping '" + skipped
-                            + "': a report with this name was already published in this build");
+            listener.getLogger().println(Messages.ACIPluginPublisher_SkippingDuplicateReport(skipped));
         }
         buildAction.setShownOnProjectPage(shownOnProjectPage);
         if (parseFailed && getFailOnError() != ErrorBehavior.none) {
             Result result = getFailOnError() == ErrorBehavior.failure ? Result.FAILURE : Result.UNSTABLE;
-            listener.getLogger().println("[Summary Display] Report parsing failed, marking build " + result);
+            listener.getLogger().println(Messages.ACIPluginPublisher_ReportParsingFailed(result));
             build.setResult(result);
         }
     }

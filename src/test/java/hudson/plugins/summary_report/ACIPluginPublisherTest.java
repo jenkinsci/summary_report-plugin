@@ -48,6 +48,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import org.htmlunit.html.DomElement;
 import org.htmlunit.html.HtmlAnchor;
@@ -746,6 +747,39 @@ class ACIPluginPublisherTest {
             String html = page.asXml();
             assertTrue(html.contains("ACIPluginPublisher/help/name"), "no help for Files to parse");
             assertTrue(html.contains("ACIPluginPublisher/help/shownOnProjectPage"), "no help for Show on Project Page");
+        }
+    }
+
+    @Test
+    void publisherMessagesUseResourceBundlesAndKeepEnumValues() throws Exception {
+        Locale locale = Locale.forLanguageTag("en-XA");
+        assertEquals(
+                "Localized publisher",
+                Messages._ACIPluginDescriptor_DisplayName().toString(locale));
+        assertEquals(
+                "Localized none",
+                Messages._ACIPluginPublisher_ErrorBehavior_None().toString(locale));
+        assertEquals(
+                "Localized unstable",
+                Messages._ACIPluginPublisher_ErrorBehavior_Unstable().toString(locale));
+        assertEquals(
+                "Localized failure",
+                Messages._ACIPluginPublisher_ErrorBehavior_Failure().toString(locale));
+
+        FreeStyleProject project = j.createFreeStyleProject("localized");
+        project.getPublishersList().add(new ACIPluginPublisher("*.xml"));
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            HtmlPage page = wc.getPage(project, "configure");
+            String text = page.asNormalizedText();
+            assertTrue(text.contains("Publish Summary Reports"), text);
+            assertTrue(text.contains("Files to parse"), text);
+            List<DomElement> options = page.getByXPath("//select[@name='failOnError']/option");
+            assertEquals(
+                    List.of("none", "unstable", "failure"),
+                    options.stream().map(DomElement::asNormalizedText).toList());
+            assertEquals(
+                    List.of("none", "unstable", "failure"),
+                    options.stream().map(option -> option.getAttribute("value")).toList());
         }
     }
 
