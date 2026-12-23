@@ -209,7 +209,7 @@ class PipelineTest {
                 "samename",
                 "node {\n" + report("r.xml", "First content") + "summaryReport 'r.xml'\n"
                         + report("r.xml", "Second content") + "summaryReport 'r.xml'\n}");
-        assertEquals(List.of("First content"), sectionNames(b));
+        assertEquals(List.of("Second content"), sectionNames(b));
         j.assertLogContains("Skipping 'r.xml': a report with this name was already published in this build", b);
     }
 

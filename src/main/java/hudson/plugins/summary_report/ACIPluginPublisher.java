@@ -237,9 +237,9 @@ public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
         List<String> skippedFiles;
         boolean parseFailed;
         synchronized (buildAction) {
-            int previousErrors = buildAction.getFileError().size();
+            int previousErrors = buildAction.getParseErrorCount();
             skippedFiles = buildAction.addFiles(filesToParse);
-            parseFailed = buildAction.getFileError().size() > previousErrors;
+            parseFailed = buildAction.getParseErrorCount() > previousErrors;
         }
         for (String skipped : skippedFiles) {
             listener.getLogger().println(Messages.ACIPluginPublisher_SkippingDuplicateReport(skipped));
