@@ -1,7 +1,7 @@
 /*
  * Summary Display plugin behaviour: tabs and remembered accordion state.
  * Loaded as an external file so it works with Jenkins' Content Security Policy.
- * Table sorting is handled by Jenkins core (class "sortable").
+ * DataTables provides table search, sorting, and pagination.
  */
 (function () {
     "use strict";
@@ -105,6 +105,13 @@
     }
 
     function initAll(root) {
+        var tables = root.querySelectorAll(".data-table");
+        for (var k = 0; k < tables.length; k++) {
+            if (!jQuery.fn.DataTable.isDataTable(tables[k])) {
+                jQuery(tables[k]).DataTable();
+            }
+        }
+
         var tabs = root.querySelectorAll(".summary_report_tabs");
         for (var i = 0; i < tabs.length; i++) {
             initTabs(tabs[i]);

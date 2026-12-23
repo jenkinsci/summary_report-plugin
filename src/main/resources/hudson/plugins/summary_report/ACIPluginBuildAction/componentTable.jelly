@@ -24,9 +24,12 @@ THE SOFTWARE.
 <?jelly escape-by-default='true'?>
 <?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
-    <!-- Expects: b (Table), buildn. Sorting uses the 'sortable' support built into Jenkins core. -->
+    <st:adjunct includes="io.jenkins.plugins.jquery3"/>
+    <st:adjunct includes="io.jenkins.plugins.data-tables"/>
+
+    <!-- Expects: b (Table), buildn. DataTables provides enhanced table sorting and search. -->
     <j:set var="hasHeader" value="${b.header and b.trList.size() > 0}"/>
-    <table class="${hasHeader and b.sortable ? 'summary_report_table sortable' : 'summary_report_table'}">
+    <table class="${hasHeader and b.sortable ? 'summary_report_table data-table' : 'summary_report_table'}">
         <j:if test="${hasHeader}">
             <thead>
                 <j:set var="headerCell" value="${true}"/>
