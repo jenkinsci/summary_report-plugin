@@ -24,10 +24,13 @@
 package hudson.plugins.summary_report.report;
 
 import java.util.ArrayList;
+import org.kohsuke.stapler.export.Exported;
+import org.kohsuke.stapler.export.ExportedBean;
 
 /**
  * Class responsible for a tab creation.
  */
+@ExportedBean
 public class Tab {
 
     private String status;
@@ -64,6 +67,7 @@ public class Tab {
      * Get the name of the tab.
      * @return the tabName
      */
+    @Exported(name = "name")
     public String getTabName() {
         return tabName;
     }
@@ -81,6 +85,7 @@ public class Tab {
      * Get the current object list.
      * @return the objectList
      */
+    @Exported(name = "content", inline = true)
     public ArrayList<Object> getObjectList() {
         return objectList;
     }

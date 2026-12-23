@@ -25,10 +25,13 @@ package hudson.plugins.summary_report.report;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.util.ArrayList;
+import org.kohsuke.stapler.export.Exported;
+import org.kohsuke.stapler.export.ExportedBean;
 
 /**
  * Class responsible for a section creation.
  */
+@ExportedBean
 public class Section {
 
     private String sectionName;
@@ -48,6 +51,7 @@ public class Section {
      * Get the section name.
      * @return the sectionName
      */
+    @Exported(name = "name")
     public String getSectionName() {
         return sectionName;
     }
@@ -99,6 +103,7 @@ public class Section {
      * Get the current object list.
      * @return the objectList
      */
+    @Exported(name = "content", inline = true)
     public ArrayList<Object> getObjectList() {
         return objectList;
     }

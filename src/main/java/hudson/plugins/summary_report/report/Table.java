@@ -24,10 +24,13 @@
 package hudson.plugins.summary_report.report;
 
 import java.util.ArrayList;
+import org.kohsuke.stapler.export.Exported;
+import org.kohsuke.stapler.export.ExportedBean;
 
 /**
  * Class responsible for a table creation.
  */
+@ExportedBean
 public class Table {
 
     private String status;
@@ -48,6 +51,7 @@ public class Table {
      *
      * @return the status
      */
+    @Exported(name = "type")
     public String getStatus() {
         return status;
     }
@@ -67,6 +71,7 @@ public class Table {
      *
      * @return the trList
      */
+    @Exported(name = "rows", inline = true)
     public ArrayList<Tr> getTrList() {
         return trList;
     }
@@ -111,6 +116,7 @@ public class Table {
     }
 
     /** @return whether the first row should be rendered as column headers */
+    @Exported
     public boolean isHeader() {
         return header || isSortable();
     }
