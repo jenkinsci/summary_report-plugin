@@ -79,7 +79,7 @@ abstract class ParserTree {
     private static final List<String> ROOT_KEYS = List.of("$schema", "section");
     private static final List<String> SECTION_KEYS = List.of("name", "fontcolor", "order", "content");
     private static final List<String> FIELD_KEYS =
-            List.of("type", "name", "value", "href", "titlecolor", "detailcolor", "text");
+            List.of("type", "name", "value", "href", "titlecolor", "detailcolor", "delta", "higher-is-better", "text");
     private static final List<String> TABLE_KEYS = List.of("type", "sorttable", "header", "rows");
     private static final List<String> CELL_KEYS =
             List.of("value", "bgcolor", "fontcolor", "fontattribute", "title", "href", "align", "width", "text");
@@ -396,7 +396,9 @@ abstract class ParserTree {
                         attribute(path, entry, "value"),
                         attribute(path, entry, "href"),
                         attribute(path, entry, "titlecolor"),
-                        attribute(path, entry, "detailcolor"));
+                        attribute(path, entry, "detailcolor"),
+                        attribute(path, entry, "delta"),
+                        attribute(path, entry, "higher-is-better"));
                 builder.endField(text(path, entry));
                 break;
             case "table":

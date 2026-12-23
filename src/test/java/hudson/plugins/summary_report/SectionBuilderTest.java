@@ -113,7 +113,7 @@ class SectionBuilderTest {
     /** A field without text. */
     private static void field(
             SectionBuilder builder, String name, String value, String href, String titleColor, String detailColor) {
-        builder.startField(name, value, href, titleColor, detailColor);
+        builder.startField(name, value, href, titleColor, detailColor, null, null);
         builder.endField(null);
     }
 
@@ -164,7 +164,7 @@ class SectionBuilderTest {
         field(builder, "Build status", "All targets succeeded", null, "black", "green");
         field(builder, "Test report", "Open the archived report", "artifact/report.xml", null, null);
         field(builder, "Release notes", "jenkins.io", "https://www.jenkins.io/", null, null);
-        builder.startField("Notes", "Free text below comes from a CDATA block", null, null, null);
+        builder.startField("Notes", "Free text below comes from a CDATA block", null, null, null, null, null);
         builder.endField("Compiled 128 classes in 14.2 s\nPackaged summary_report.hpi (212 KB)");
 
         builder.startTable("yes", null);
@@ -311,10 +311,29 @@ class SectionBuilderTest {
     }
 
     @Test
+    void deltaAttributesAreSet() {
+        SectionBuilder builder = new SectionBuilder();
+        builder.startSection("Tests", null, null, null, null);
+        builder.startField("Unit tests", "1686", null, null, null, "true", null);
+        builder.endField(null);
+        builder.startField("Warnings", "3", null, null, null, "yes", "false");
+        builder.endField(null);
+        builder.endSection();
+        List<Object> objects = builder.build().getObjectList();
+
+        Field tests = (Field) objects.get(0);
+        assertTrue(tests.isDelta());
+        assertTrue(tests.isHigherIsBetter());
+        Field warnings = (Field) objects.get(1);
+        assertTrue(warnings.isDelta());
+        assertFalse(warnings.isHigherIsBetter());
+    }
+
+    @Test
     void absentAttributesStayNull() {
         SectionBuilder builder = new SectionBuilder();
         builder.startSection(null, null, null, null, null);
-        builder.startField(null, null, null, null, null);
+        builder.startField(null, null, null, null, null, null, null);
         builder.endField(null);
         builder.startTable(null, null);
         builder.startRow();
@@ -338,6 +357,9 @@ class SectionBuilderTest {
         assertEquals(4, section.getObjectList().size());
 
         assertField(section.getObjectList().get(0), null, null);
+        Field field = (Field) section.getObjectList().get(0);
+        assertFalse(field.isDelta());
+        assertTrue(field.isHigherIsBetter());
 
         Table table = assertInstanceOf(Table.class, section.getObjectList().get(1));
         assertNull(table.getSorttable());
@@ -403,7 +425,7 @@ class SectionBuilderTest {
     void textIsSetOnFieldAndCell() {
         SectionBuilder builder = new SectionBuilder();
         builder.startSection("Text", null, null, null, null);
-        builder.startField("field", null, null, null, null);
+        builder.startField("field", null, null, null, null, null, null);
         builder.endField("field text");
         builder.startTable(null, null);
         builder.startRow();
@@ -426,7 +448,7 @@ class SectionBuilderTest {
         builder.startSection("Text", null, null, null, null);
         assertFalse(builder.expectsText());
 
-        builder.startField("field", null, null, null, null);
+        builder.startField("field", null, null, null, null, null, null);
         assertTrue(builder.expectsText());
         builder.endField(null);
         assertFalse(builder.expectsText());

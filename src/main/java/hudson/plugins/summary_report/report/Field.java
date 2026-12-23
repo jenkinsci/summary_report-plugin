@@ -23,6 +23,9 @@
  */
 package hudson.plugins.summary_report.report;
 
+import java.math.BigDecimal;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.kohsuke.stapler.export.Exported;
 import org.kohsuke.stapler.export.ExportedBean;
 
@@ -32,6 +35,12 @@ import org.kohsuke.stapler.export.ExportedBean;
 @ExportedBean
 public class Field {
 
+    /**
+     * A number, optionally followed by {@code %}, with spaces around it. Bounded, so that a huge value in a report
+     * cannot make every view of the page slow.
+     */
+    private static final Pattern NUMBER = Pattern.compile("\\s*([+-]?\\d{1,50}(?:\\.\\d{1,50})?)(%?)\\s*");
+
     private String status;
     private String fieldName;
     private String fieldValue;
@@ -39,6 +48,8 @@ public class Field {
     private String href;
     private String titleColor;
     private String detailColor;
+    private boolean delta;
+    private boolean lowerIsBetter;
 
     /**
      * Constructor.
@@ -178,6 +189,84 @@ public class Field {
     @Exported(name = "href")
     public String getSafeHref() {
         return Sanitizer.href(href);
+    }
+
+    /**
+     * Whether the change against the previous build is shown.
+     * @return {@code true} if the {@code delta} attribute is {@code yes} or {@code true}
+     */
+    public boolean isDelta() {
+        return delta;
+    }
+
+    /**
+     * Set whether the change against the previous build is shown.
+     * @param delta the {@code delta} attribute, see {@link Flags#isEnabled(String)}
+     */
+    public void setDelta(final String delta) {
+        this.delta = Flags.isEnabled(delta);
+    }
+
+    /**
+     * Whether a higher value is better, which decides the color of the change.
+     * @return {@code false} only if the {@code higher-is-better} attribute is {@code false} or {@code no}
+     */
+    public boolean isHigherIsBetter() {
+        return !lowerIsBetter;
+    }
+
+    /**
+     * Set whether a higher value is better.
+     * @param higherIsBetter the {@code higher-is-better} attribute, {@code false} or {@code no} in any case
+     */
+    public void setHigherIsBetter(final String higherIsBetter) {
+        String v = higherIsBetter == null ? "" : higherIsBetter.trim();
+        this.lowerIsBetter = v.equalsIgnoreCase("false") || v.equalsIgnoreCase("no");
+    }
+
+    /**
+     * The change of the value against a field of the previous build, when this field asks for it.
+     *
+     * @param previous the matching field of the previous build, or {@code null} if there is none
+     * @return the change, or {@code null} if {@code delta} is not set, there is no previous field, or the two
+     *     values are not both plain numbers or both percentages
+     */
+    public Change changeFrom(final Field previous) {
+        if (!isDelta() || previous == null) {
+            return null;
+        }
+        Matcher now = NUMBER.matcher(fieldValue == null ? "" : fieldValue);
+        Matcher before = NUMBER.matcher(previous.fieldValue == null ? "" : previous.fieldValue);
+        if (!now.matches() || !before.matches() || !now.group(2).equals(before.group(2))) {
+            return null;
+        }
+        BigDecimal change = new BigDecimal(now.group(1)).subtract(new BigDecimal(before.group(1)));
+        String text = (change.signum() > 0 ? "+" : "") + change.toPlainString() + now.group(2);
+        if (change.signum() == 0) {
+            return new Change(text, "same");
+        }
+        return new Change(text, change.signum() > 0 == isHigherIsBetter() ? "better" : "worse");
+    }
+
+    /** The change of a field against the previous build, for example {@code +12} or {@code -0.69%}. */
+    public static final class Change {
+        private final String text;
+        private final String direction;
+
+        Change(final String text, final String direction) {
+            this.text = text;
+            this.direction = direction;
+        }
+
+        /** @return the change with its sign, and {@code %} for percentages */
+        public String getText() {
+            return text;
+        }
+
+        /** @return {@code better}, {@code worse} or {@code same} */
+        public String getDirection() {
+            return direction;
+        }
     }
 
     /** @return title color safe for a {@code style} attribute, or {@code null} */

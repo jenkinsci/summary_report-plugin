@@ -24,7 +24,7 @@ THE SOFTWARE.
 <?jelly escape-by-default='true'?>
 <?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
-    <!-- Renders the fields and tables of an accordion or a tab. Expects: objects, buildn. -->
+    <!-- Renders the fields and tables of an accordion or a tab. Expects: objects, changes, buildn. -->
     <j:forEach var="b" items="${objects}">
         <j:if test="${b.status == 'table'}">
             <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentTable.jelly"/>

@@ -97,6 +97,16 @@ class ParserXmlTest {
     }
 
     @Test
+    void fieldDeltaAttributesAreRead() throws Exception {
+        ParserXml parser = parserFor("<section name=\"s\"><field name=\"Warnings\" value=\"3\" delta=\"true\""
+                + " higher-is-better=\"false\"/></section>");
+        assertEquals("", parser.parse());
+        Field field = (Field) parser.result().getObjectList().get(0);
+        assertTrue(field.isDelta());
+        assertFalse(field.isHigherIsBetter());
+    }
+
+    @Test
     void sectionOrderIsRead() throws Exception {
         ParserXml parser = parserFor("<section name=\"s\" order=\"-2\"/>");
         assertEquals("", parser.parse());
