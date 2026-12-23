@@ -125,8 +125,8 @@ completed builds.
 
 If a file cannot be parsed, the summary shows **Parsing File Error** with the reason and a link to the file.
 The summary is read from the archived reports. If these are deleted later, for example because the job only keeps the
-artifacts of its latest builds, the summary can only name the missing files. Builds from plugin versions that stored
-the reports in `build.xml` keep their summary.
+artifacts of its latest builds, the summary shows **Missing Report** with the name of each file. Builds from plugin
+versions that stored the reports in `build.xml` keep their summary.
 If no file in the archive matches the pattern, the build log says so.
 By default, neither condition changes the build result.
 The archive directory must exist. As before, a missing archive causes the step to fail even with `allowEmpty: true`.

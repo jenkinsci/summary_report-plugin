@@ -33,8 +33,7 @@ THE SOFTWARE.
             <h2 class="summary_report_project_caption">
                 ${%ResultOf}${' '}<a href="${rootURL}/${lastBuild.url}">${%BuildNumber(lastBuild.number.toString())}</a>
             </h2>
-            <j:set var="report" value="${it.report}"/>
-            <j:set var="fileErrors" value="${it.fileError}"/>
+            <j:set var="contents" value="${it.contents}"/>
             <j:set var="projectname" value="${it.jobFullName}"/>
             <!-- links are relative to the build page, the job page is one level up -->
             <j:set var="buildn" value="${lastBuild.number}/"/>

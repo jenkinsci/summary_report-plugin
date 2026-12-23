@@ -27,8 +27,6 @@ THE SOFTWARE.
     <link rel="stylesheet" type="text/css" href="${resURL}/plugin/summary_report/css/summary_report.css"/>
     <script type="text/javascript" src="${resURL}/plugin/summary_report/js/summary_report.js"/>
     <j:set var="contents" value="${it.contents}"/>
-    <j:set var="report" value="${contents.report}"/>
-    <j:set var="fileErrors" value="${contents.errors}"/>
     <j:set var="projectname" value="${it.jobFullName}"/>
     <!-- links are relative to the build page -->
     <j:set var="buildn" value="${null}"/>

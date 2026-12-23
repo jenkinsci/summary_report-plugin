@@ -153,7 +153,7 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
 
     /**
      * Reads the published files from the artifacts of the build, unless they are still in memory. A page gets the
-     * sections and the errors from the same result, so that they match.
+     * sections, the errors and the missing files from the same result, so that they match.
      */
     public Contents getContents() {
         // checked first, as a running build can still publish more files or archive one again
@@ -177,7 +177,7 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
                 keep &= current.read(build, file);
             } else {
                 keep = false;
-                current.errors.add(new FileError(null, file + " is no longer in the archived artifacts"));
+                current.missingFiles.add(file);
             }
         }
         synchronized (this) {
@@ -194,10 +194,11 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
         }
     }
 
-    /** The sections of the published files, and the files that could not be read. */
+    /** The sections of the published files, the files that could not be read, and the ones that are gone. */
     public static final class Contents {
         private final Report report;
         private final ArrayList<FileError> errors;
+        private final List<String> missingFiles = new ArrayList<>();
 
         private Contents() {
             this(new Report(), new ArrayList<>());
@@ -214,6 +215,11 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
 
         public ArrayList<FileError> getErrors() {
             return new ArrayList<>(errors);
+        }
+
+        /** The published files that are no longer in the archived artifacts. */
+        public List<String> getMissingFiles() {
+            return List.copyOf(missingFiles);
         }
 
         /**
@@ -349,7 +355,7 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
     }
 
     /**
-     * Returns the reports that can't be parsed, or that are no longer in the artifacts.
+     * Returns the reports that can't be parsed.
      */
     public ArrayList<FileError> getFileError() {
         return getContents().getErrors();

@@ -267,22 +267,28 @@ class ACIPluginPublisherTest {
 
     @Test
     void deletedReportIsNamedOnTheBuildAndJobPages() throws Exception {
+        // the page shows this name unchanged only if it is escaped
+        String file = "a&amp;.xml";
         FreeStyleBuild build =
-                buildWithFiles("deleted", "a.xml", "<section name=\"First\"/>", "b.xml", "<section name=\"Second\"/>");
+                buildWithFiles("deleted", file, "<section name=\"First\"/>", "b.xml", "<section name=\"Second\"/>");
         assertEquals(List.of("First", "Second"), sectionNames(build));
-        Files.delete(build.getArtifactsDir().toPath().resolve("a.xml"));
+        Files.delete(build.getArtifactsDir().toPath().resolve(file));
 
         assertEquals(List.of("Second"), sectionNames(build));
-        String message = "a.xml is no longer in the archived artifacts";
+        assertEquals(
+                List.of(file),
+                build.getAction(ACIPluginBuildAction.class).getContents().getMissingFiles());
+        String message = "Missing Report: " + file + " is no longer in the archived artifacts";
         try (JenkinsRule.WebClient wc = j.createWebClient()) {
             for (HtmlPage page : List.of(wc.getPage(build), wc.getPage(build.getProject()))) {
                 String text = page.asNormalizedText();
                 assertTrue(text.contains(message), text);
+                assertFalse(text.contains("Parsing File Error"), text);
                 assertTrue(text.contains("Second"), text);
             }
         }
 
-        Files.writeString(build.getArtifactsDir().toPath().resolve("a.xml"), "<section name=\"Restored\"/>");
+        Files.writeString(build.getArtifactsDir().toPath().resolve(file), "<section name=\"Restored\"/>");
         assertEquals(List.of("Restored", "Second"), sectionNames(build));
     }
 
