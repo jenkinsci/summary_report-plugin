@@ -36,7 +36,16 @@ THE SOFTWARE.
     </j:forEach>
     <j:forEach var="error" items="${fileErrors}">
         <t:summary icon="symbol-warning">
-            <div class="summary_report_build summary_report_error">${%ParsingFileError}: <a href="${c[fileErrorHrefIndex]}">${c[5]}</a></div>
+            <div class="summary_report_build summary_report_error">
+                ${%ParsingFileError}:
+                <j:set var="errorHref" value="${error.resolveHref(buildn)}"/>
+                <j:choose>
+                    <j:when test="${errorHref != null}">
+                        <a href="${errorHref}">${error.message}</a>
+                    </j:when>
+                    <j:otherwise>${error.message}</j:otherwise>
+                </j:choose>
+            </div>
         </t:summary>
     </j:forEach>
 </j:jelly>
