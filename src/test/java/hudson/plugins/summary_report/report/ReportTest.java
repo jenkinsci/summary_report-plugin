@@ -3,6 +3,7 @@ package hudson.plugins.summary_report.report;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -54,5 +55,28 @@ public class ReportTest {
         instance2.addSection(section2);
 
         assertEquals(section, instance.getSection());
+    }
+
+    @Test
+    void sectionsAreOrderedByOrderThenByArrival() {
+        Report report = new Report();
+        report.addSection(section("details", null));
+        report.addSection(section("last", 5));
+        report.addSection(section("summary", -1));
+        report.addSection(section("later", null));
+        report.addSection(section("also last", 5));
+
+        List<String> names = new ArrayList<>();
+        for (Section s : report.getSection()) {
+            names.add(s.getSectionName());
+        }
+        assertEquals(List.of("summary", "details", "later", "last", "also last"), names);
+    }
+
+    private static Section section(String name, Integer order) {
+        Section section = new Section();
+        section.setSectionName(name);
+        section.setOrder(order);
+        return section;
     }
 }

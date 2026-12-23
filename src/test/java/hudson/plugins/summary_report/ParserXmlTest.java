@@ -97,6 +97,13 @@ class ParserXmlTest {
     }
 
     @Test
+    void sectionOrderIsRead() throws Exception {
+        ParserXml parser = parserFor("<section name=\"s\" order=\"-2\"/>");
+        assertEquals("", parser.parse());
+        assertEquals(-2, parser.result().getOrder());
+    }
+
+    @Test
     void malformedXmlErrorHasThePositionAndNotThePath() throws Exception {
         Path file = tmp.resolve("broken.xml");
         Files.writeString(

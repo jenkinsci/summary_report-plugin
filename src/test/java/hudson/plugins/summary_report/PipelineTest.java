@@ -62,8 +62,13 @@ class PipelineTest {
     }
 
     private static String report(String file, String name) {
-        return "writeFile file: '" + file + "', text: '<section name=\"" + name
-                + "\"><field name=\"f\" value=\"v\"/>"
+        return report(file, name, "");
+    }
+
+    /** A report whose section also has these attributes, for example {@code order="1"}. */
+    private static String report(String file, String name, String attributes) {
+        return "writeFile file: '" + file + "', text: '<section name=\"" + name + "\" " + attributes
+                + "><field name=\"f\" value=\"v\"/>"
                 + "<accordion name=\"acc\"><field name=\"a\" value=\"b\"/></accordion></section>'\n"
                 + "archiveArtifacts '" + file + "'\n";
     }
@@ -161,6 +166,41 @@ class PipelineTest {
 
         b.reload();
         assertEquals(List.of("Build stage", "Test stage"), sectionNames(b));
+    }
+
+    @Test
+    void sectionsAreShownInTheirOrder() throws Exception {
+        WorkflowRun b = run(
+                "ordered",
+                "node {\n" + report("details.xml", "Details section") + report("end.xml", "End section", "order=\"5\"")
+                        + report("summary.xml", "Summary section", "order=\"-1\"")
+                        + "summaryReport '*.xml'\n"
+                        // a later call without an order still comes before the section with order 5
+                        + report("later.xml", "Later section") + "summaryReport 'later.xml'\n}");
+
+        List<String> expected = List.of("Summary section", "Details section", "Later section", "End section");
+        assertEquals(expected, sectionNames(b));
+
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            String text = wc.getPage(b).asNormalizedText();
+            int previous = -1;
+            for (String name : expected) {
+                int index = text.indexOf(name);
+                assertTrue(index > previous, name + " is out of order in: " + text);
+                previous = index;
+            }
+        }
+
+        b.reload();
+        assertEquals(expected, sectionNames(b));
+        // the order is saved too, so a section published after a restart still lands in the right place
+        assertEquals(
+                -1,
+                b.getAction(ACIPluginBuildAction.class)
+                        .getReport()
+                        .getSection()
+                        .get(0)
+                        .getOrder());
     }
 
     @Test

@@ -29,6 +29,7 @@ import hudson.model.Action;
 import hudson.model.Job;
 import hudson.model.Run;
 import hudson.plugins.summary_report.report.Report;
+import hudson.plugins.summary_report.report.Sanitizer;
 import hudson.plugins.summary_report.report.Section;
 import java.io.File;
 import java.io.Serializable;
@@ -50,9 +51,7 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
      */
     private static final long serialVersionUID = 1L;
 
-    @SuppressFBWarnings(
-            value = "SE_TRANSIENT_FIELD_NOT_RESTORED",
-            justification = "Restored by RunAction2.onAttached and RunAction2.onLoad")
+    // Restored by RunAction2.onAttached and RunAction2.onLoad.
     private transient Run<?, ?> build;
 
     // Kept for XStream when loading older build.xml files.
@@ -63,6 +62,10 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
             justification = "Persisted by Jenkins XStream in build.xml, not Java serialization")
     private Report report;
 
+    private ArrayList<FileError> fileErrors = new ArrayList<>();
+
+    // Keep the original field type so Jenkins can deserialize older build.xml entries.
+    @Deprecated
     private ArrayList<ArrayList<String>> fileError;
 
     /**
@@ -98,7 +101,6 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
     public ACIPluginBuildAction(final Run<?, ?> build, final ArrayList<String> files) {
         this.build = build;
         this.report = new Report();
-        this.fileError = new ArrayList<ArrayList<String>>();
         this.publishedFiles = new ArrayList<String>();
         addFiles(files);
     }
@@ -151,14 +153,7 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
                 section.setFileName(key);
                 this.report.addSection(section);
             } else {
-                ArrayList<String> list = new ArrayList<String>();
-                list.add("#FF0000"); // titleColor
-                list.add("Parsing File Error"); // fieldName
-                list.add("#000000"); // detailColor
-                list.add(build.getNumber() + "/artifact/" + key); // href project page
-                list.add("artifact/" + key); // href build page
-                list.add("Cause : " + resParse); // fieldValue
-                fileError.add(list);
+                fileErrors.add(new FileError(key, "Cause : " + resParse));
             }
         }
         return skipped;
@@ -210,11 +205,61 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
         return report;
     }
 
+    /** A report that failed to parse, with a path relative to the archived artifacts. */
+    public static final class FileError implements Serializable {
+        private static final long serialVersionUID = 1L;
+        private static final String ARTIFACT_PREFIX = "artifact/";
+
+        private final String fileName;
+        private final String message;
+
+        private FileError(String fileName, String message) {
+            this.fileName = fileName;
+            this.message = message;
+        }
+
+        private static FileError fromLegacy(String href, String message) {
+            // Older controllers used the platform's file separator in artifact links.
+            String path = href == null ? "" : href.replace('\\', '/');
+            String fileName = path.startsWith(ARTIFACT_PREFIX) ? path.substring(ARTIFACT_PREFIX.length()) : null;
+            return new FileError(fileName, message);
+        }
+
+        public String getFileName() {
+            return fileName;
+        }
+
+        public String getMessage() {
+            return message;
+        }
+
+        public String resolveHref(String base) {
+            return fileName == null ? null : Sanitizer.resolve(ARTIFACT_PREFIX + fileName, base);
+        }
+    }
+
+    private Object readResolve() {
+        if (fileErrors == null) {
+            fileErrors = new ArrayList<>();
+        }
+        if (fileError != null) {
+            // The old build-page link and message were the last two entries in each row.
+            for (List<String> row : fileError) {
+                if (row == null || row.size() < 6) {
+                    continue;
+                }
+                fileErrors.add(FileError.fromLegacy(row.get(4), row.get(5)));
+            }
+            fileError = null;
+        }
+        return this;
+    }
+
     /**
-     * Get Error File.
+     * Returns the reports that failed to parse.
      */
-    public ArrayList<ArrayList<String>> getFileError() {
-        return fileError;
+    public ArrayList<FileError> getFileError() {
+        return fileErrors;
     }
 
     /**

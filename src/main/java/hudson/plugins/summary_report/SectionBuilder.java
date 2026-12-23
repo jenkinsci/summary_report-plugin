@@ -62,13 +62,21 @@ final class SectionBuilder {
     private boolean inRow;
     private boolean inCell;
 
-    /** Start the section and set its attributes. */
-    void startSection(final String name, final String line, final String column, final String fontColor) {
+    /** Start the section and set its attributes. An order that is not a whole number is ignored. */
+    void startSection(
+            final String name, final String line, final String column, final String fontColor, final String order) {
         inSection = true;
         section.setSectionName(name);
         section.setLine(line);
         section.setColumn(column);
         section.setFontColor(fontColor);
+        if (order != null) {
+            try {
+                section.setOrder(Integer.valueOf(order.trim()));
+            } catch (NumberFormatException e) {
+                // not a whole number: the section keeps the default order
+            }
+        }
     }
 
     /** End the section. */

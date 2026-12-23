@@ -229,10 +229,12 @@ class ParserJsonTest {
 
     @Test
     void sectionAttributesAreRead() throws Exception {
-        Section section = parse("{'section':{'name':'Summary','fontcolor':'#1d4ed8'}}");
+        Section section = parse("{'section':{'name':'Summary','fontcolor':'#1d4ed8','order':-2}}");
 
         assertEquals("Summary", section.getSectionName());
         assertEquals("#1d4ed8", section.getfontColor());
+        assertEquals(-2, section.getOrder());
+        assertEquals(3, parse("{'section':{'order':'3'}}").getOrder());
         assertNull(section.getLine());
         assertNull(section.getColumn());
         // the file name is set by the build action, not by the parser
@@ -406,7 +408,7 @@ class ParserJsonTest {
 
         assertError("$schema: expected a string, found a number", "{'$schema':1,'section':{}}");
         assertError(
-                "section: unknown key '$schema'. Allowed keys: name, fontcolor, content",
+                "section: unknown key '$schema'. Allowed keys: name, fontcolor, order, content",
                 "{'section':{'$schema':'https://example.org/schema.json'}}");
     }
 
@@ -432,7 +434,9 @@ class ParserJsonTest {
     @Test
     void unknownKeyIsAnErrorAtEveryLevel() throws Exception {
         assertError("unknown key 'sections'. Allowed keys: $schema, section", "{'section':{},'sections':{}}");
-        assertError("section: unknown key 'line'. Allowed keys: name, fontcolor, content", "{'section':{'line':'1'}}");
+        assertError(
+                "section: unknown key 'line'. Allowed keys: name, fontcolor, order, content",
+                "{'section':{'line':'1'}}");
         assertError(
                 "section.content[0]: unknown key 'colour'. "
                         + "Allowed keys: type, name, value, href, titlecolor, detailcolor, text",

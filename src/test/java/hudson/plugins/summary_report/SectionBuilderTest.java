@@ -159,7 +159,7 @@ class SectionBuilderTest {
     /** The same events, in the same order, as docs/examples/summary-report.xml. */
     private static Section buildExample() {
         SectionBuilder builder = new SectionBuilder();
-        builder.startSection("Build Summary", null, null, "#1d4ed8");
+        builder.startSection("Build Summary", null, null, "#1d4ed8", null);
 
         field(builder, "Build status", "All targets succeeded", null, "black", "green");
         field(builder, "Test report", "Open the archived report", "artifact/report.xml", null, null);
@@ -313,7 +313,7 @@ class SectionBuilderTest {
     @Test
     void absentAttributesStayNull() {
         SectionBuilder builder = new SectionBuilder();
-        builder.startSection(null, null, null, null);
+        builder.startSection(null, null, null, null, null);
         builder.startField(null, null, null, null, null);
         builder.endField(null);
         builder.startTable(null, null);
@@ -372,7 +372,7 @@ class SectionBuilderTest {
     @Test
     void sectionAttributesAreKept() {
         SectionBuilder builder = new SectionBuilder();
-        builder.startSection("Positioned", "2", "3", "red");
+        builder.startSection("Positioned", "2", "3", "red", null);
         builder.endSection();
         Section section = builder.build();
 
@@ -384,9 +384,25 @@ class SectionBuilderTest {
     }
 
     @Test
+    void sectionOrderIsReadAsAWholeNumber() {
+        assertEquals(0, orderOf(null));
+        assertEquals(3, orderOf(" 3 "));
+        assertEquals(-2, orderOf("-2"));
+        assertEquals(0, orderOf("1.5"));
+        assertEquals(0, orderOf("first"));
+    }
+
+    private static int orderOf(String order) {
+        SectionBuilder builder = new SectionBuilder();
+        builder.startSection("Ordered", null, null, null, order);
+        builder.endSection();
+        return builder.build().getOrder();
+    }
+
+    @Test
     void textIsSetOnFieldAndCell() {
         SectionBuilder builder = new SectionBuilder();
-        builder.startSection("Text", null, null, null);
+        builder.startSection("Text", null, null, null, null);
         builder.startField("field", null, null, null, null);
         builder.endField("field text");
         builder.startTable(null, null);
@@ -407,7 +423,7 @@ class SectionBuilderTest {
     void textIsExpectedOnlyInsideAFieldOrACell() {
         SectionBuilder builder = new SectionBuilder();
         assertFalse(builder.expectsText());
-        builder.startSection("Text", null, null, null);
+        builder.startSection("Text", null, null, null, null);
         assertFalse(builder.expectsText());
 
         builder.startField("field", null, null, null, null);
@@ -428,7 +444,7 @@ class SectionBuilderTest {
     @Test
     void fieldAndTableInAnAccordionAreAttachedToTheAccordion() {
         SectionBuilder builder = new SectionBuilder();
-        builder.startSection("Accordion", null, null, null);
+        builder.startSection("Accordion", null, null, null, null);
         builder.startAccordion("Details", null);
         field(builder, "inner", "inside the accordion");
         builder.startTable(null, null);
@@ -448,7 +464,7 @@ class SectionBuilderTest {
     @Test
     void fieldDirectlyUnderTabsEndsUpInTheSection() {
         SectionBuilder builder = new SectionBuilder();
-        builder.startSection("Lenient", null, null, null);
+        builder.startSection("Lenient", null, null, null, null);
         builder.startTabs();
         field(builder, "stray", "outside a tab");
         builder.startTab("Tab");
@@ -472,7 +488,7 @@ class SectionBuilderTest {
     @Test
     void strayRowIsDropped() {
         SectionBuilder builder = new SectionBuilder();
-        builder.startSection("Lenient", null, null, null);
+        builder.startSection("Lenient", null, null, null, null);
         builder.startRow();
         cell(builder, "stray", null, null, null);
         builder.endRow();
@@ -487,7 +503,7 @@ class SectionBuilderTest {
     @Test
     void rowAfterAClosedTableIsDropped() {
         SectionBuilder builder = new SectionBuilder();
-        builder.startSection("Lenient", null, null, null);
+        builder.startSection("Lenient", null, null, null, null);
         builder.startTable(null, null);
         builder.startRow();
         cell(builder, "kept", null, null, null);
@@ -509,7 +525,7 @@ class SectionBuilderTest {
     @Test
     void strayCellIsDropped() {
         SectionBuilder builder = new SectionBuilder();
-        builder.startSection("Lenient", null, null, null);
+        builder.startSection("Lenient", null, null, null, null);
         builder.startTable(null, null);
         cell(builder, "stray", null, null, null);
         builder.endTable();
@@ -524,7 +540,7 @@ class SectionBuilderTest {
     @Test
     void cellAfterAClosedRowIsDropped() {
         SectionBuilder builder = new SectionBuilder();
-        builder.startSection("Lenient", null, null, null);
+        builder.startSection("Lenient", null, null, null, null);
         builder.startTable(null, null);
         builder.startRow();
         cell(builder, "kept", null, null, null);
@@ -545,7 +561,7 @@ class SectionBuilderTest {
     void headerAcceptsEnabledValues() {
         for (String value : List.of("true", "yes", "TRUE", "YES", " true ", " yes ")) {
             SectionBuilder builder = new SectionBuilder();
-            builder.startSection(null, null, null, null);
+            builder.startSection(null, null, null, null, null);
             builder.startTable(null, value);
             builder.endTable();
             builder.endSection();
@@ -562,7 +578,7 @@ class SectionBuilderTest {
     void headerRejectsDisabledValues() {
         for (String value : new String[] {null, "", "false", "no", "invalid"}) {
             SectionBuilder builder = new SectionBuilder();
-            builder.startSection(null, null, null, null);
+            builder.startSection(null, null, null, null, null);
             builder.startTable(null, value);
             builder.endTable();
             builder.endSection();
@@ -579,7 +595,7 @@ class SectionBuilderTest {
     void accordionOpenAcceptsEnabledValues() {
         for (String value : List.of("true", "yes", "TRUE", "YES", " true ", " yes ")) {
             SectionBuilder builder = new SectionBuilder();
-            builder.startSection(null, null, null, null);
+            builder.startSection(null, null, null, null, null);
             builder.startAccordion("a", value);
             builder.endAccordion();
             builder.endSection();
@@ -596,7 +612,7 @@ class SectionBuilderTest {
     void accordionOpenRejectsDisabledValues() {
         for (String value : new String[] {null, "", "false", "no", "invalid", "open"}) {
             SectionBuilder builder = new SectionBuilder();
-            builder.startSection(null, null, null, null);
+            builder.startSection(null, null, null, null, null);
             builder.startAccordion("a", value);
             builder.endAccordion();
             builder.endSection();
@@ -611,7 +627,7 @@ class SectionBuilderTest {
     @Test
     void sortingAlwaysImpliesHeader() {
         SectionBuilder builder = new SectionBuilder();
-        builder.startSection(null, null, null, null);
+        builder.startSection(null, null, null, null, null);
         builder.startTable("yes", "false");
         builder.endTable();
         builder.endSection();

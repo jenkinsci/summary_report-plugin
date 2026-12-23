@@ -112,6 +112,8 @@ if patterns overlap. Files are identified by their path in the archived artifact
 file with the **same path** again, the new content is not published and the build log says
 `Skipping '<file>': a report with this name was already published in this build`. Give each stage's reports
 distinct names. Sections appear in the order they were published, and in file-name order within one call.
+To move a section, give it an [`order`](#section). Lower orders come first, across all calls, and sections with
+the same order keep the order above.
 Publishing once in `post { always { … } }` is the simplest way to get a summary even when a stage fails.
 
 The job page shows the summary when the **last successful** build has one (the standard Jenkins behaviour for
@@ -155,10 +157,11 @@ which are displayed in document order.
 
 ### Section
 
-| Attribute   | Description                                           |
-|-------------|-------------------------------------------------------|
-| `name`      | Title of the section, shown at the top of its row.    |
-| `fontcolor` | Title color, see [colors](#allowed-attribute-values). |
+| Attribute   | Description                                                                                                                                          |
+|-------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `name`      | Title of the section, shown at the top of its row.                                                                                                   |
+| `fontcolor` | Title color, see [colors](#allowed-attribute-values).                                                                                                |
+| `order`     | Where the section is shown, lower first: a whole number from -2147483648 to 2147483647. Sections without one, or with any other value, count as `0`. |
 
 ### Field
 
