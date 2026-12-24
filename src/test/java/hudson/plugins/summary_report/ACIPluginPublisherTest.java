@@ -243,6 +243,42 @@ class ACIPluginPublisherTest {
     }
 
     @Test
+    void deltaComparesWithAReportStoredByAnOlderVersion() throws Exception {
+        FreeStyleBuild older = buildWithReport(
+                "olderDelta",
+                "<section name=\"Tests\"><field name=\"Passed\" value=\"12\" delta=\"true\"/></section>",
+                true);
+        Path buildFile = older.getRootDir().toPath().resolve("build.xml");
+        String storedReport = """
+                <report>
+                      <reportSection>
+                        <hudson.plugins.summary__report.report.Section>
+                          <sectionName>Tests</sectionName>
+                          <objectList>
+                            <hudson.plugins.summary__report.report.Field>
+                              <status>field</status>
+                              <fieldName>Passed</fieldName>
+                              <fieldValue>10</fieldValue>
+                            </hudson.plugins.summary__report.report.Field>
+                          </objectList>
+                          <fileName>report.xml</fileName>
+                        </hudson.plugins.summary__report.report.Section>
+                      </reportSection>
+                    </report>
+                    <fileErrors""";
+        Files.writeString(buildFile, Files.readString(buildFile).replaceFirst("<fileErrors", storedReport));
+        Files.delete(older.getArtifactsDir().toPath().resolve("report.xml"));
+        reloadFromDisk(older);
+
+        // the first build after the upgrade is compared with the report kept in build.xml
+        FreeStyleBuild build = j.buildAndAssertSuccess(older.getProject());
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            String text = wc.getPage(build).asNormalizedText();
+            assertTrue(text.contains("Passed: 12 (+2)"), text);
+        }
+    }
+
+    @Test
     void runningBuildShowsTheFileThatWasArchivedLast() throws Exception {
         FreeStyleProject project = j.createFreeStyleProject("running");
         List<String> shown = new ArrayList<>();

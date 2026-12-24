@@ -173,13 +173,15 @@ which are displayed in document order.
 A label with a value. The value can be a link. Text inside the element (usually in a `CDATA` block) is shown below
 the field as preformatted text.
 
-| Attribute     | Description                                                                                       |
-|---------------|---------------------------------------------------------------------------------------------------|
-| `name`        | Label.                                                                                            |
-| `value`       | Value.                                                                                            |
-| `href`        | Makes the value a link. Relative links are resolved against the build, e.g. `artifact/report.html` or `console`. |
-| `titlecolor`  | Color of the whole field.                                                                         |
-| `detailcolor` | Color of the value.                                                                               |
+| Attribute          | Description                                                                                       |
+|--------------------|---------------------------------------------------------------------------------------------------|
+| `name`             | Label.                                                                                            |
+| `value`            | Value.                                                                                            |
+| `href`             | Makes the value a link. Relative links are resolved against the build, e.g. `artifact/report.html` or `console`. |
+| `titlecolor`       | Color of the whole field.                                                                         |
+| `detailcolor`      | Color of the value.                                                                               |
+| `delta`            | `yes` or `true` shows the change against the previous build next to the value, see below.         |
+| `higher-is-better` | `no` or `false` when a lower value is better, for example for warnings. The default is `true`.    |
 
 ```xml
 <field name="Test report" value="Open the archived report" href="artifact/report.xml"/>
@@ -193,6 +195,21 @@ Packaged summary_report.hpi (212 KB)]]>
 > [!NOTE]
 > `CDATA` content is shown as plain text. HTML inside it is displayed as text and is not rendered.
 > Use the `href` attribute to make links.
+
+With `delta`, the field is compared with the field of the same name in the previous completed build, in the
+section of the same name from the same report file and in the tab or accordion of the same name. When there are
+several such fields, the first is compared with the first, the second with the second, and so on. If both values
+are plain decimal numbers, or both are percentages such as `96.09%`, the change is shown after the value, for
+example `(+12)` or `(-0.69%)`. It is green when the value got better, red when it got worse, and in the normal
+color when it did not change, for example `(0)` or `(0.00)`. Nothing is shown when the previous completed build
+has no such field, or when its report file is no longer in the archived artifacts. Nothing is shown either when a
+value is not a plain decimal number (`1,686`, `1e3` and `182 ms` are not) or has more than 50 digits before or
+after the decimal point.
+
+```xml
+<field name="Unit tests" value="1686" delta="true"/>
+<field name="Warnings" value="3" delta="true" higher-is-better="false"/>
+```
 
 ### Table
 
@@ -450,7 +467,8 @@ The summary is the action whose `_class` is `hudson.plugins.summary_report.ACIPl
   `header` and `rows`; each row has `cells`, and each cell has `value`, `title`, `href` and `text`. Tabs have
   `tabs`, each with a `name` and `content`. An accordion has a `name` and `content`.
 - `header` is `true` when the first row of a table is a header row, which is also the case for sortable tables.
-- Colors, font weight, alignment, width, sorting and `open` are not included.
+- Colors, font weight, alignment, width, sorting, `open`, `delta`, `higher-is-better` and the change against the
+  previous build are not included.
 - `href` is the link from the report after the same safety check as the build page: an unsafe link is `null`,
   and a relative link is relative to the build.
 - A report file that could not be read is left out. Its error is shown on the build page only.

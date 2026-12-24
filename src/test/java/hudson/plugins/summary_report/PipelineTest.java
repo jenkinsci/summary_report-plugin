@@ -35,6 +35,7 @@ import hudson.model.Result;
 import hudson.model.StringParameterDefinition;
 import hudson.model.StringParameterValue;
 import hudson.plugins.summary_report.report.Section;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -281,6 +282,105 @@ class PipelineTest {
                     .isEmpty());
             assertNotNull(page.getFirstByXPath("//h2//a[contains(@href,'/job/project/1/')]"));
         }
+    }
+
+    @Test
+    void deltaShowsTheChangeAgainstThePreviousBuild() throws Exception {
+        WorkflowJob p = j.createProject(WorkflowJob.class, "delta");
+        p.setDefinition(new CpsFlowDefinition(deltaReport("1674", "5", "30"), true));
+        WorkflowRun first = j.buildAndAssertSuccess(p);
+        p.setDefinition(new CpsFlowDefinition(deltaReport("1686", "8", "28"), true));
+        WorkflowRun second = j.buildAndAssertSuccess(p);
+
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            // the first build has nothing to compare with
+            assertTrue(wc.getPage(first)
+                    .getByXPath("//*[contains(@class,'summary_report_delta')]")
+                    .isEmpty());
+            // the build page and the project page of the second build
+            for (HtmlPage page : List.of(wc.getPage(second), wc.getPage(p))) {
+                String text = page.asNormalizedText();
+                assertTrue(text.contains("Unit tests: 1686 (+12)"), text);
+                assertTrue(text.contains("Warnings: 8 (+3)"), text);
+                assertNotNull(page.getFirstByXPath(
+                        "//span[contains(@class,'summary_report_delta_better') and text()='(+12)']"));
+                // fewer warnings are better, so more is worse
+                assertNotNull(page.getFirstByXPath(
+                        "//span[contains(@class,'summary_report_delta_worse') and text()='(+3)']"));
+                // a field in a tab is compared too
+                assertNotNull(page.getFirstByXPath(
+                        "//span[contains(@class,'summary_report_delta_better') and text()='(-2)']"));
+            }
+        }
+    }
+
+    @Test
+    void noChangeWhenThePreviousBuildHasNoReport() throws Exception {
+        WorkflowJob p = j.createProject(WorkflowJob.class, "deltaAfterNoReport");
+        p.setDefinition(new CpsFlowDefinition("echo 'no report'", true));
+        j.buildAndAssertSuccess(p);
+        p.setDefinition(new CpsFlowDefinition(deltaReport("1686", "8", "28"), true));
+        WorkflowRun second = j.buildAndAssertSuccess(p);
+
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            HtmlPage page = wc.getPage(second);
+            assertTrue(page.asNormalizedText().contains("Unit tests: 1686"));
+            assertTrue(page.getByXPath("//*[contains(@class,'summary_report_delta')]")
+                    .isEmpty());
+        }
+    }
+
+    @Test
+    void noChangeWhenThePreviousReportIsNoLongerArchived() throws Exception {
+        WorkflowJob p = j.createProject(WorkflowJob.class, "deltaAfterDeletedReport");
+        p.setDefinition(new CpsFlowDefinition(deltaReport("1674", "5", "30"), true));
+        WorkflowRun first = j.buildAndAssertSuccess(p);
+        // as when the job keeps the artifacts of fewer builds than it keeps builds
+        Files.delete(first.getArtifactsDir().toPath().resolve("r.xml"));
+        p.setDefinition(new CpsFlowDefinition(deltaReport("1686", "8", "28"), true));
+        WorkflowRun second = j.buildAndAssertSuccess(p);
+
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            for (HtmlPage page : List.of(wc.getPage(second), wc.getPage(p))) {
+                String text = page.asNormalizedText();
+                assertTrue(text.contains("Unit tests: 1686"), text);
+                assertFalse(text.contains("Missing Report"), text);
+                assertTrue(page.getByXPath("//*[contains(@class,'summary_report_delta')]")
+                        .isEmpty());
+            }
+        }
+    }
+
+    @Test
+    void deltaIsShownInEverySection() throws Exception {
+        WorkflowJob p = j.createProject(WorkflowJob.class, "deltaSections");
+        p.setDefinition(new CpsFlowDefinition(twoReports("10", "20"), true));
+        j.buildAndAssertSuccess(p);
+        p.setDefinition(new CpsFlowDefinition(twoReports("11", "25"), true));
+        WorkflowRun second = j.buildAndAssertSuccess(p);
+
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            String text = wc.getPage(second).asNormalizedText();
+            assertTrue(text.contains("Passed: 11 (+1)"), text);
+            assertTrue(text.contains("Coverage: 25% (+5%)"), text);
+        }
+    }
+
+    private static String twoReports(String passed, String coverage) {
+        return "node {\nwriteFile file: 'a.xml', text: '<section name=\"Tests\">"
+                + "<field name=\"Passed\" value=\"" + passed + "\" delta=\"true\"/></section>'\n"
+                + "writeFile file: 'b.xml', text: '<section name=\"Coverage\">"
+                + "<field name=\"Coverage\" value=\"" + coverage + "%\" delta=\"true\"/></section>'\n"
+                + "archiveArtifacts '*.xml'\nsummaryReport 'a.xml,b.xml'\n}";
+    }
+
+    private static String deltaReport(String tests, String warnings, String duration) {
+        return "node {\nwriteFile file: 'r.xml', text: '<section name=\"Tests\">"
+                + "<field name=\"Unit tests\" value=\"" + tests + "\" delta=\"true\"/>"
+                + "<field name=\"Warnings\" value=\"" + warnings + "\" delta=\"true\" higher-is-better=\"false\"/>"
+                + "<tabs><tab name=\"Linux\"><field name=\"Duration\" value=\"" + duration
+                + "\" delta=\"true\" higher-is-better=\"false\"/></tab></tabs>"
+                + "</section>'\narchiveArtifacts 'r.xml'\nsummaryReport 'r.xml'\n}";
     }
 
     @Test

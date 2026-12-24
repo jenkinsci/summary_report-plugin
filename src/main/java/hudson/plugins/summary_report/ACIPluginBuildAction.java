@@ -28,6 +28,7 @@ import hudson.model.AbstractProject;
 import hudson.model.Action;
 import hudson.model.Job;
 import hudson.model.Run;
+import hudson.plugins.summary_report.report.Field;
 import hudson.plugins.summary_report.report.Report;
 import hudson.plugins.summary_report.report.Sanitizer;
 import hudson.plugins.summary_report.report.Section;
@@ -38,8 +39,10 @@ import java.lang.ref.SoftReference;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import jenkins.model.RunAction2;
 import jenkins.tasks.SimpleBuildStep;
 import org.kohsuke.stapler.export.Exported;
@@ -306,6 +309,34 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
     @Exported(inline = true)
     public Report getReport() {
         return getContents().report;
+    }
+
+    /**
+     * The changes of the fields that set {@code delta}, against the matching fields of the previous completed
+     * build, see {@link Report#changesOf(Section)}.
+     *
+     * @param shown the report of this build, as shown on the page
+     * @return the change of each field that has one, empty if there is nothing to compare
+     */
+    public Map<Field, Field.Change> getChanges(final Report shown) {
+        Map<Field, Field.Change> changes = new IdentityHashMap<>();
+        Report previousReport = null;
+        for (Section section : shown.getSection()) {
+            // the previous build is only read when a field asks for it, and only once
+            if (!Report.hasDelta(section)) {
+                continue;
+            }
+            if (previousReport == null) {
+                Run<?, ?> previous = build.getPreviousCompletedBuild();
+                ACIPluginBuildAction action = previous == null ? null : previous.getAction(ACIPluginBuildAction.class);
+                if (action == null) {
+                    return changes;
+                }
+                previousReport = action.getReport();
+            }
+            changes.putAll(previousReport.changesOf(section));
+        }
+        return changes;
     }
 
     /** A report that failed to parse, with a path relative to the archived artifacts. */

@@ -28,6 +28,7 @@ THE SOFTWARE.
     <script type="text/javascript" src="${resURL}/plugin/summary_report/js/summary_report.js"/>
     <j:set var="contents" value="${it.contents}"/>
     <j:set var="projectname" value="${it.jobFullName}"/>
+    <j:set var="summaryAction" value="${it}"/>
     <!-- links are relative to the build page -->
     <j:set var="buildn" value="${null}"/>
     <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentSummaryRows.jelly"/>

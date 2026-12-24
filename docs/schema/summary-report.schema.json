@@ -63,6 +63,14 @@
         "href": { "$ref": "#/definitions/attribute", "description": "Makes the value a link." },
         "titlecolor": { "$ref": "#/definitions/attribute", "description": "Color of the whole field." },
         "detailcolor": { "$ref": "#/definitions/attribute", "description": "Color of the value." },
+        "delta": {
+          "$ref": "#/definitions/attribute",
+          "description": "true or yes shows the change against the same field of the previous completed build, when both values are plain decimal numbers or both are percentages."
+        },
+        "higher-is-better": {
+          "$ref": "#/definitions/attribute",
+          "description": "false or no colors a lower value as better in the change shown by delta."
+        },
         "text": { "$ref": "#/definitions/attribute", "description": "Preformatted text shown below the field." }
       },
       "required": ["type"],

@@ -16,6 +16,15 @@
   padding-right: 0.3em;
 }
 
+/* Change against the previous build */
+.summary_report_delta_better {
+  color: var(--success-color, #138347);
+}
+
+.summary_report_delta_worse {
+  color: var(--error-color, #cc0000);
+}
+
 .summary_report_table {
   border: 1px solid var(--table-border-color, currentColor);
   border-collapse: collapse;

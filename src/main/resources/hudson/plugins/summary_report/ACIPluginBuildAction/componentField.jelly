@@ -24,7 +24,7 @@ THE SOFTWARE.
 <?jelly escape-by-default='true'?>
 <?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
-    <!-- Expects: b (Field), buildn. All attribute values are sanitized.
+    <!-- Expects: b (Field), changes (of the report, may be null), buildn. All attribute values are sanitized.
          The colon and space are real text (not CSS) so a copied report reads "Branch: develop/cxone". -->
     <div class="summary_report_field" style="color:${b.safeTitleColor};">
         <span class="summary_report_field_name">${b.fieldName}:</span>${' '}
@@ -37,6 +37,10 @@ THE SOFTWARE.
                 <j:otherwise>${b.fieldValue}</j:otherwise>
             </j:choose>
         </span>
+        <j:set var="change" value="${changes != null ? changes.get(b) : null}"/>
+        <j:if test="${change != null}">
+            ${' '}<span class="summary_report_delta summary_report_delta_${change.direction}">(${change.text})</span>
+        </j:if>
     </div>
     <j:if test="${b.cdata != null}">
         <pre>${b.cdata}</pre>

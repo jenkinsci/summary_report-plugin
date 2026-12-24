@@ -291,7 +291,9 @@ public class ParserXml {
                             attributes.getValue("value"),
                             attributes.getValue("href"),
                             attributes.getValue("titlecolor"),
-                            attributes.getValue("detailcolor"));
+                            attributes.getValue("detailcolor"),
+                            attributes.getValue("delta"),
+                            attributes.getValue("higher-is-better"));
                     break;
                 case "table":
                     builder.startTable(attributes.getValue("sorttable"), attributes.getValue("header"));

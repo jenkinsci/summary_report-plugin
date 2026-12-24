@@ -137,7 +137,9 @@ final class SectionBuilder {
             final String value,
             final String href,
             final String titleColor,
-            final String detailColor) {
+            final String detailColor,
+            final String delta,
+            final String higherIsBetter) {
         inField = true;
         field = new Field();
         field.setFieldName(name);
@@ -145,6 +147,8 @@ final class SectionBuilder {
         field.setHref(href);
         field.setTitleColor(titleColor);
         field.setDetailColor(detailColor);
+        field.setDelta(delta);
+        field.setHigherIsBetter(higherIsBetter);
     }
 
     /**
