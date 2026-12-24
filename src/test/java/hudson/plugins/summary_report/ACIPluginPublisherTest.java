@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import hudson.Launcher;
 import hudson.model.AbstractBuild;
@@ -166,10 +167,142 @@ class ACIPluginPublisherTest {
     }
 
     @Test
+    void reportIsNotStoredInBuildXml() throws Exception {
+        FreeStyleBuild build = buildWithReport(
+                "small-build-xml", "<section name=\"Session1\"><field name=\"Field1\" value=\"v\"/></section>", true);
+
+        String buildXml = Files.readString(build.getRootDir().toPath().resolve("build.xml"));
+        assertTrue(buildXml.contains("<string>report.xml</string>"), buildXml);
+        assertFalse(buildXml.contains("Session1"), buildXml);
+        assertFalse(buildXml.contains("hudson.plugins.summary__report.report"), buildXml);
+
+        reloadFromDisk(build);
+        assertEquals(List.of("Session1"), sectionNames(build));
+        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        assertSame(action.getReport(), action.getReport(), "the report of a completed build is kept in memory");
+    }
+
+    @Test
+    void completedBuildWithABrokenReportIsKeptInMemory() throws Exception {
+        FreeStyleBuild build =
+                buildWithFiles("broken", "a.xml", "<section name=\"First\"/>", "b.xml", "<section name=\"broken\">");
+        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+
+        assertEquals(1, action.getContents().getErrors().size());
+        assertSame(action.getContents(), action.getContents());
+
+        Files.writeString(build.getArtifactsDir().toPath().resolve("c.xml"), "<section name=\"Third\"/>");
+        action.addFiles(List.of("c.xml"));
+        assertEquals(List.of("First", "Third"), sectionNames(build));
+    }
+
+    @Test
+    void unreadableReportIsReadAgain() throws Exception {
+        FreeStyleBuild build = buildWithReport("unreadable", "<section name=\"Session1\"/>", true);
+        reloadFromDisk(build);
+        Path report = build.getArtifactsDir().toPath().resolve("report.xml");
+        assumeTrue(report.toFile().setReadable(false) && !Files.isReadable(report), "needs file permissions");
+        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        assertEquals(1, action.getFileError().size());
+
+        assertTrue(report.toFile().setReadable(true));
+        assertEquals(List.of("Session1"), sectionNames(build));
+        assertTrue(action.getFileError().isEmpty());
+    }
+
+    @Test
+    void reportStoredByAnOlderVersionIsStillShown() throws Exception {
+        FreeStyleBuild build = buildWithReport("older", "<section name=\"New\"/>", true);
+        Path buildFile = build.getRootDir().toPath().resolve("build.xml");
+        String storedReport = """
+                <report>
+                      <reportSection>
+                        <hudson.plugins.summary__report.report.Section>
+                          <sectionName>Old</sectionName>
+                          <objectList/>
+                          <fileName>report.xml</fileName>
+                        </hudson.plugins.summary__report.report.Section>
+                      </reportSection>
+                    </report>
+                    <fileErrors""";
+        Files.writeString(buildFile, Files.readString(buildFile).replaceFirst("<fileErrors", storedReport));
+        Files.delete(build.getArtifactsDir().toPath().resolve("report.xml"));
+        reloadFromDisk(build);
+
+        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        assertEquals(List.of("Old"), sectionNames(build));
+        assertTrue(action.getFileError().isEmpty());
+
+        // A Pipeline build that continues after the upgrade can still publish more files
+        Files.writeString(build.getArtifactsDir().toPath().resolve("later.xml"), "<section name=\"Later\"/>");
+        action.addFiles(List.of("later.xml"));
+        assertEquals(List.of("Old", "Later"), sectionNames(build));
+        build.save();
+        reloadFromDisk(build);
+        assertEquals(List.of("Old", "Later"), sectionNames(build));
+    }
+
+    @Test
+    void runningBuildShowsTheFileThatWasArchivedLast() throws Exception {
+        FreeStyleProject project = j.createFreeStyleProject("running");
+        List<String> shown = new ArrayList<>();
+        project.getBuildersList().add(new TestBuilder() {
+            @Override
+            public boolean perform(AbstractBuild<?, ?> build, Launcher launcher, BuildListener listener)
+                    throws java.io.IOException {
+                Path report = Files.createDirectories(build.getArtifactsDir().toPath())
+                        .resolve("report.xml");
+                Files.writeString(report, "<section name=\"Broken\">");
+                ACIPluginBuildAction action = new ACIPluginBuildAction(build, new ArrayList<>(List.of("report.xml")));
+                shown.add(action.getFileError().get(0).getFileName());
+                Files.writeString(report, "<section name=\"First\"/>");
+                assertTrue(action.getFileError().isEmpty());
+                shown.add(action.getReport().getSection().get(0).getSectionName());
+                Files.writeString(report, "<section name=\"Second\"/>");
+                shown.add(action.getReport().getSection().get(0).getSectionName());
+                return true;
+            }
+        });
+        j.buildAndAssertSuccess(project);
+
+        assertEquals(List.of("report.xml", "First", "Second"), shown);
+    }
+
+    @Test
+    void deletedReportIsNamedOnTheBuildAndJobPages() throws Exception {
+        // the page shows this name unchanged only if it is escaped
+        String file = "a&amp;.xml";
+        FreeStyleBuild build =
+                buildWithFiles("deleted", file, "<section name=\"First\"/>", "b.xml", "<section name=\"Second\"/>");
+        assertEquals(List.of("First", "Second"), sectionNames(build));
+        Files.delete(build.getArtifactsDir().toPath().resolve(file));
+
+        assertEquals(List.of("Second"), sectionNames(build));
+        assertEquals(
+                List.of(file),
+                build.getAction(ACIPluginBuildAction.class).getContents().getMissingFiles());
+        String message = "Missing Report: " + file + " is no longer in the archived artifacts";
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            for (HtmlPage page : List.of(wc.getPage(build), wc.getPage(build.getProject()))) {
+                String text = page.asNormalizedText();
+                assertTrue(text.contains(message), text);
+                assertFalse(text.contains("Parsing File Error"), text);
+                assertTrue(text.contains("Second"), text);
+            }
+        }
+
+        Files.writeString(build.getArtifactsDir().toPath().resolve(file), "<section name=\"Restored\"/>");
+        assertEquals(List.of("Restored", "Second"), sectionNames(build));
+    }
+
+    @Test
     void legacyFileErrorsSurviveReloadAndLinkToTheArchivedReport() throws Exception {
         FreeStyleBuild build = buildWithReport("legacy-errors", "<section name=\"broken\">", true);
         Path buildFile = build.getRootDir().toPath().resolve("build.xml");
         String legacy = """
+                <report>
+                  <reportSection/>
+                </report>
                 <fileError>
                   <list>
                     <string>#FF0000</string>
@@ -197,10 +330,8 @@ class ACIPluginPublisherTest {
                   </list>
                 </fileError>""";
         Files.writeString(
-                buildFile,
-                Files.readString(buildFile)
-                        .replaceFirst("(?s)<fileErrors>.*?</fileErrors>", Matcher.quoteReplacement(legacy)));
-        build.reload();
+                buildFile, Files.readString(buildFile).replaceFirst("<fileErrors/>", Matcher.quoteReplacement(legacy)));
+        reloadFromDisk(build);
         assertEquals(
                 3, build.getAction(ACIPluginBuildAction.class).getFileError().size());
         var error = build.getAction(ACIPluginBuildAction.class).getFileError().get(0);
@@ -209,7 +340,7 @@ class ACIPluginPublisherTest {
 
         build.save();
         assertFalse(Files.readString(buildFile).contains("<fileError>"));
-        build.reload();
+        reloadFromDisk(build);
         try (JenkinsRule.WebClient wc = j.createWebClient()) {
             HtmlPage buildPage = wc.getPage(build);
             HtmlPage jobPage = wc.getPage(build.getParent());
@@ -283,7 +414,7 @@ class ACIPluginPublisherTest {
                 assertFalse(stored.contains(marker), "the marker was stored in build.xml");
 
                 // the second pass checks the build as reloaded from disk (build.xml)
-                build.reload();
+                reloadFromDisk(build);
             }
         } finally {
             Files.deleteIfExists(secret);
@@ -321,7 +452,7 @@ class ACIPluginPublisherTest {
         }
 
         // the report survives a reload from disk (build.xml)
-        build.reload();
+        reloadFromDisk(build);
         assertEquals(
                 "JsonSection",
                 build.getAction(ACIPluginBuildAction.class)
@@ -404,7 +535,7 @@ class ACIPluginPublisherTest {
         }
 
         // the report survives a reload from disk (build.xml)
-        build.reload();
+        reloadFromDisk(build);
         assertEquals(
                 "YamlSection",
                 build.getAction(ACIPluginBuildAction.class)
@@ -979,6 +1110,12 @@ class ACIPluginPublisherTest {
         project.getPublishersList().add(new ACIPluginPublisher(pattern, true));
         return j.assertBuildStatusSuccess(
                 project.scheduleBuild2(0, new ParametersAction(new StringParameterValue("REPORT", parameterValue))));
+    }
+
+    /** Reads build.xml again and attaches the action to the build, as Jenkins does when it loads a build. */
+    private static void reloadFromDisk(FreeStyleBuild build) throws java.io.IOException {
+        build.reload();
+        build.getAction(ACIPluginBuildAction.class).onLoad(build);
     }
 
     private static List<String> sectionNames(FreeStyleBuild build) {

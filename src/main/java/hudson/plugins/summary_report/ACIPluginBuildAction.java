@@ -32,7 +32,9 @@ import hudson.plugins.summary_report.report.Report;
 import hudson.plugins.summary_report.report.Sanitizer;
 import hudson.plugins.summary_report.report.Section;
 import java.io.File;
+import java.io.IOException;
 import java.io.Serializable;
+import java.lang.ref.SoftReference;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -60,19 +62,27 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
     // Kept for XStream when loading older build.xml files.
     private String result;
 
+    // Only set for builds stored by older plugin versions, which kept the whole parsed report in build.xml.
     @SuppressFBWarnings(
-            value = "SE_BAD_FIELD",
+            value = {"SE_BAD_FIELD", "UWF_UNWRITTEN_FIELD"},
             justification = "Persisted by Jenkins XStream in build.xml, not Java serialization")
     private Report report;
 
+    /** The published files as last read from the artifacts, read again when needed. */
+    private transient SoftReference<Contents> contents;
+
+    // Like the report, only used for builds stored by older plugin versions.
     private ArrayList<FileError> fileErrors = new ArrayList<>();
+
+    /** How many files failed to parse when they were published. */
+    private transient int parseErrorCount;
 
     // Keep the original field type so Jenkins can deserialize older build.xml entries.
     @Deprecated
     private ArrayList<ArrayList<String>> fileError;
 
     /**
-     * Report files (relative to the artifacts directory) already parsed into this action.
+     * Report files (relative to the artifacts directory) already published for this build.
      * {@code null} for actions stored by older plugin versions.
      */
     private ArrayList<String> publishedFiles;
@@ -103,13 +113,12 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
      */
     public ACIPluginBuildAction(final Run<?, ?> build, final ArrayList<String> files) {
         this.build = build;
-        this.report = new Report();
         this.publishedFiles = new ArrayList<String>();
         addFiles(files);
     }
 
     /**
-     * Parse report files and append them to this summary. A file whose name ends with {@code .json}, in any
+     * Publish report files. A file whose name ends with {@code .json}, in any
      * case, is read by {@link ParserJson}, one whose name ends with {@code .yml} or {@code .yaml}, in any case,
      * by {@link ParserYaml}; every other file is read by {@link ParserXml}. Files that were already published
      * for this build are skipped, so several publish calls (e.g. one per Pipeline stage) never show a report
@@ -133,7 +142,97 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
             }
             publishedFiles.add(key);
 
-            String path = build.getArtifactsDir().getAbsolutePath() + File.separatorChar + currentReport;
+            Contents parsed = new Contents();
+            parsed.read(build, key);
+            parseErrorCount += parsed.errors.size();
+            if (report != null) {
+                parsed.report.getSection().forEach(report::addSection);
+                fileErrors.addAll(parsed.errors);
+            }
+        }
+        contents = null;
+        return skipped;
+    }
+
+    /**
+     * Reads the published files from the artifacts of the build, unless they are still in memory. A page gets the
+     * sections, the errors and the missing files from the same result, so that they match.
+     */
+    public Contents getContents() {
+        // checked first, as a running build can still publish more files or archive one again
+        boolean keep = !build.isBuilding();
+        Contents cached;
+        List<String> files;
+        synchronized (this) {
+            if (report != null) {
+                return new Contents(report, new ArrayList<>(fileErrors));
+            }
+            cached = contents == null ? null : contents.get();
+            files = publishedFiles == null ? List.of() : List.copyOf(publishedFiles);
+        }
+        // not locked from here, so that viewing a running build doesn't hold up its next publication
+        if (cached != null && files.stream().allMatch(this::isArchived)) {
+            return cached;
+        }
+        Contents current = new Contents();
+        for (String file : files) {
+            if (isArchived(file)) {
+                keep &= current.read(build, file);
+            } else {
+                keep = false;
+                current.missingFiles.add(file);
+            }
+        }
+        synchronized (this) {
+            contents = keep ? new SoftReference<>(current) : null;
+        }
+        return current;
+    }
+
+    private boolean isArchived(String file) {
+        try {
+            return build.getArtifactManager().root().child(file).isFile();
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /** The sections of the published files, the files that could not be read, and the ones that are gone. */
+    public static final class Contents {
+        private final Report report;
+        private final ArrayList<FileError> errors;
+        private final List<String> missingFiles = new ArrayList<>();
+
+        private Contents() {
+            this(new Report(), new ArrayList<>());
+        }
+
+        private Contents(Report report, ArrayList<FileError> errors) {
+            this.report = report;
+            this.errors = errors;
+        }
+
+        public Report getReport() {
+            return report;
+        }
+
+        public ArrayList<FileError> getErrors() {
+            return new ArrayList<>(errors);
+        }
+
+        /** The published files that are no longer in the archived artifacts. */
+        public List<String> getMissingFiles() {
+            return List.copyOf(missingFiles);
+        }
+
+        /**
+         * Reads one report file.
+         *
+         * @param key the path relative to the artifacts directory, with forward slashes
+         * @return whether the file could be read, also if it isn't a valid report
+         */
+        private boolean read(Run<?, ?> build, String key) {
+            String path = build.getArtifactsDir().getAbsolutePath() + File.separatorChar + key;
             // a file that ends with .json is read as JSON and one that ends with .yml or .yaml as YAML;
             // any other file is read as XML, as before
             final String resParse;
@@ -154,12 +253,12 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
             }
             if (resParse.equals("")) {
                 section.setFileName(key);
-                this.report.addSection(section);
+                report.addSection(section);
             } else {
-                fileErrors.add(new FileError(key, "Cause : " + resParse));
+                errors.add(new FileError(key, "Cause : " + resParse));
             }
+            return !resParse.equals(ParserXml.UNREADABLE);
         }
-        return skipped;
     }
 
     /**
@@ -206,7 +305,7 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
      */
     @Exported(inline = true)
     public Report getReport() {
-        return report;
+        return getContents().report;
     }
 
     /** A report that failed to parse, with a path relative to the archived artifacts. */
@@ -242,7 +341,7 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
         }
     }
 
-    private Object readResolve() {
+    private synchronized Object readResolve() {
         if (fileErrors == null) {
             fileErrors = new ArrayList<>();
         }
@@ -260,10 +359,14 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
     }
 
     /**
-     * Returns the reports that failed to parse.
+     * Returns the reports that can't be parsed.
      */
     public ArrayList<FileError> getFileError() {
-        return fileErrors;
+        return getContents().getErrors();
+    }
+
+    synchronized int getParseErrorCount() {
+        return parseErrorCount;
     }
 
     /**

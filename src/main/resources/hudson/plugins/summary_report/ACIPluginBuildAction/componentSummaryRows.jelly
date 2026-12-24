@@ -24,9 +24,9 @@ THE SOFTWARE.
 <?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:t="/lib/hudson">
     <!-- One summary row per report section, laid out like the core rows (icon, title, details), plus one row per
-         file that could not be parsed. Must be placed inside a <table>.
-         Expects: report (Report), fileErrors, projectname, buildn. -->
-    <j:forEach var="a" items="${report.section}" indexVar="indexA">
+         file that could not be parsed or is missing. Must be placed inside a <table>.
+         Expects: contents (ACIPluginBuildAction.Contents), projectname, buildn. -->
+    <j:forEach var="a" items="${contents.report.section}" indexVar="indexA">
         <t:summary icon="symbol-summary-report plugin-summary_report">
             <div class="summary_report_build">
                 <div class="summary_report_section_title" style="color:${a.safeFontColor};">${a.sectionName}</div>
@@ -34,7 +34,7 @@ THE SOFTWARE.
             </div>
         </t:summary>
     </j:forEach>
-    <j:forEach var="error" items="${fileErrors}">
+    <j:forEach var="error" items="${contents.errors}">
         <t:summary icon="symbol-warning">
             <div class="summary_report_build summary_report_error">
                 ${%ParsingFileError}:
@@ -46,6 +46,11 @@ THE SOFTWARE.
                     <j:otherwise>${error.message}</j:otherwise>
                 </j:choose>
             </div>
+        </t:summary>
+    </j:forEach>
+    <j:forEach var="file" items="${contents.missingFiles}">
+        <t:summary icon="symbol-warning">
+            <div class="summary_report_build summary_report_error">${%MissingReport(file)}</div>
         </t:summary>
     </j:forEach>
 </j:jelly>

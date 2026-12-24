@@ -28,8 +28,6 @@ import hudson.model.AbstractProject;
 import hudson.model.Action;
 import hudson.model.Job;
 import hudson.model.Run;
-import hudson.plugins.summary_report.report.Report;
-import java.util.ArrayList;
 
 /**
  * Action to perform at project page: shows the summary of the last completed build that has one.
@@ -125,27 +123,14 @@ public class ACIPluginProjectAction implements Action {
     }
 
     /**
-     * This method get the report of the last finished build.
+     * The report files of the last finished build, as shown on its page.
      *
-     * @return report
-     * 		The last Report
+     * @return the contents, or {@code null} if there is no such build
      */
     @CheckForNull
-    public Report getReport() {
+    public ACIPluginBuildAction.Contents getContents() {
         ACIPluginBuildAction resultAction = getLastBuildAction();
-        return resultAction == null ? null : resultAction.getReport();
-    }
-
-    /**
-     * This method get the files error of the last finished build.
-     *
-     * @return fileerror
-     * 		The last FileError
-     */
-    @CheckForNull
-    public ArrayList<ACIPluginBuildAction.FileError> getFileError() {
-        ACIPluginBuildAction resultAction = getLastBuildAction();
-        return resultAction == null ? null : resultAction.getFileError();
+        return resultAction == null ? null : resultAction.getContents();
     }
 
     /**

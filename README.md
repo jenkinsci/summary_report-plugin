@@ -110,9 +110,10 @@ For example: `summaryReport name: 'reports/*.xml', shownOnProjectPage: false`.
 **Several stages:** `summaryReport` can be called in several stages, including parallel ones. A build always has
 **one** summary: each call adds the files that have not been published yet, and a file is never shown twice, even
 if patterns overlap. Files are identified by their path in the archived artifacts: if a later stage archives a
-file with the **same path** again, the new content is not published and the build log says
-`Skipping '<file>': a report with this name was already published in this build`. Give each stage's reports
-distinct names. Sections appear in the order they were published, and in file-name order within one call.
+file with the **same path** again, the summary shows the new content instead of the old, and publishing the file again
+only logs `Skipping '<file>': a report with this name was already published in this build`, without checking the new
+content for `failOnError`. Give each stage's reports distinct names. Sections appear in the order they were published,
+and in file-name order within one call.
 To move a section, give it an [`order`](#section). Lower orders come first, across all calls, and sections with
 the same order keep the order above.
 Publishing once in `post { always { … } }` is the simplest way to get a summary even when a stage fails.
@@ -124,6 +125,9 @@ completed builds.
 ### Errors
 
 If a file cannot be parsed, the summary shows **Parsing File Error** with the reason and a link to the file.
+The summary is read from the archived reports. If these are deleted later, for example because the job only keeps the
+artifacts of its latest builds, the summary shows **Missing Report** with the name of each file. Builds from plugin
+versions that stored the reports in `build.xml` keep their summary.
 If no file in the archive matches the pattern, the build log says so.
 By default, neither condition changes the build result.
 The archive directory must exist. As before, a missing archive causes the step to fail even with `allowEmpty: true`.
