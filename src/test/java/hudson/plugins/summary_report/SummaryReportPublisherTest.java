@@ -64,7 +64,7 @@ import org.jvnet.hudson.test.TestBuilder;
 import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
 @WithJenkins
-class ACIPluginPublisherTest {
+class SummaryReportPublisherTest {
 
     private JenkinsRule j;
 
@@ -84,7 +84,7 @@ class ACIPluginPublisherTest {
             }
         });
         project.getPublishersList().add(new ArtifactArchiver("*.xml", "", true));
-        project.getPublishersList().add(new ACIPluginPublisher("*.xml", shownOnProjectPage));
+        project.getPublishersList().add(new SummaryReportPublisher("*.xml", shownOnProjectPage));
         return j.buildAndAssertSuccess(project);
     }
 
@@ -104,7 +104,7 @@ class ACIPluginPublisherTest {
             }
         });
         project.getPublishersList().add(new ArtifactArchiver("*", "", true));
-        project.getPublishersList().add(new ACIPluginPublisher("*", true));
+        project.getPublishersList().add(new SummaryReportPublisher("*", true));
         return j.buildAndAssertSuccess(project);
     }
 
@@ -115,7 +115,7 @@ class ACIPluginPublisherTest {
                 "<section name=\"Session1\"><field name=\"Field1\" value=\"Field1 succeeded\"/></section>",
                 true);
 
-        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        SummaryReportBuildAction action = build.getAction(SummaryReportBuildAction.class);
         assertNotNull(action);
         assertSame(build, action.getBuild());
         assertTrue(action.getFileError().isEmpty());
@@ -131,8 +131,8 @@ class ACIPluginPublisherTest {
         // The action persists its report data without serializing the build reference.
         Path buildFile = build.getRootDir().toPath().resolve("build.xml");
         String buildXml = Files.readString(buildFile);
-        String actionTag = "<hudson.plugins.summary__report.ACIPluginBuildAction>";
-        String actionEndTag = "</hudson.plugins.summary__report.ACIPluginBuildAction>";
+        String actionTag = "<hudson.plugins.summary__report.SummaryReportBuildAction>";
+        String actionEndTag = "</hudson.plugins.summary__report.SummaryReportBuildAction>";
         int actionStart = buildXml.indexOf(actionTag);
         int actionEnd = buildXml.indexOf(actionEndTag, actionStart);
         assertTrue(actionStart >= 0 && actionEnd > actionStart, "Persisted action not found");
@@ -152,12 +152,12 @@ class ACIPluginPublisherTest {
 
         // Reload the persisted action, then exercise the RunAction2 load callback.
         // Clear the in-memory reference to verify that the legacy XML does not restore it.
-        java.lang.reflect.Field buildField = ACIPluginBuildAction.class.getDeclaredField("build");
+        java.lang.reflect.Field buildField = SummaryReportBuildAction.class.getDeclaredField("build");
         buildField.setAccessible(true);
         buildField.set(action, null);
         build.reload();
 
-        ACIPluginBuildAction reloadedAction = build.getAction(ACIPluginBuildAction.class);
+        SummaryReportBuildAction reloadedAction = build.getAction(SummaryReportBuildAction.class);
         assertNotNull(reloadedAction);
         assertSame(build, reloadedAction.getBuild());
         build.save();
@@ -178,7 +178,7 @@ class ACIPluginPublisherTest {
 
         reloadFromDisk(build);
         assertEquals(List.of("Session1"), sectionNames(build));
-        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        SummaryReportBuildAction action = build.getAction(SummaryReportBuildAction.class);
         assertSame(action.getReport(), action.getReport(), "the report of a completed build is kept in memory");
     }
 
@@ -186,7 +186,7 @@ class ACIPluginPublisherTest {
     void completedBuildWithABrokenReportIsKeptInMemory() throws Exception {
         FreeStyleBuild build =
                 buildWithFiles("broken", "a.xml", "<section name=\"First\"/>", "b.xml", "<section name=\"broken\">");
-        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        SummaryReportBuildAction action = build.getAction(SummaryReportBuildAction.class);
 
         assertEquals(1, action.getContents().getErrors().size());
         assertSame(action.getContents(), action.getContents());
@@ -202,7 +202,7 @@ class ACIPluginPublisherTest {
         reloadFromDisk(build);
         Path report = build.getArtifactsDir().toPath().resolve("report.xml");
         assumeTrue(report.toFile().setReadable(false) && !Files.isReadable(report), "needs file permissions");
-        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        SummaryReportBuildAction action = build.getAction(SummaryReportBuildAction.class);
         assertEquals(1, action.getFileError().size());
 
         assertTrue(report.toFile().setReadable(true));
@@ -229,7 +229,7 @@ class ACIPluginPublisherTest {
         Files.delete(build.getArtifactsDir().toPath().resolve("report.xml"));
         reloadFromDisk(build);
 
-        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        SummaryReportBuildAction action = build.getAction(SummaryReportBuildAction.class);
         assertEquals(List.of("Old"), sectionNames(build));
         assertTrue(action.getFileError().isEmpty());
 
@@ -253,7 +253,8 @@ class ACIPluginPublisherTest {
                 Path report = Files.createDirectories(build.getArtifactsDir().toPath())
                         .resolve("report.xml");
                 Files.writeString(report, "<section name=\"Broken\">");
-                ACIPluginBuildAction action = new ACIPluginBuildAction(build, new ArrayList<>(List.of("report.xml")));
+                SummaryReportBuildAction action =
+                        new SummaryReportBuildAction(build, new ArrayList<>(List.of("report.xml")));
                 shown.add(action.getFileError().get(0).getFileName());
                 Files.writeString(report, "<section name=\"First\"/>");
                 assertTrue(action.getFileError().isEmpty());
@@ -280,7 +281,7 @@ class ACIPluginPublisherTest {
         assertEquals(List.of("Second"), sectionNames(build));
         assertEquals(
                 List.of(file),
-                build.getAction(ACIPluginBuildAction.class).getContents().getMissingFiles());
+                build.getAction(SummaryReportBuildAction.class).getContents().getMissingFiles());
         String message = "Missing Report: " + file + " is no longer in the archived artifacts";
         try (JenkinsRule.WebClient wc = j.createWebClient()) {
             for (HtmlPage page : List.of(wc.getPage(build), wc.getPage(build.getProject()))) {
@@ -333,8 +334,10 @@ class ACIPluginPublisherTest {
                 buildFile, Files.readString(buildFile).replaceFirst("<fileErrors/>", Matcher.quoteReplacement(legacy)));
         reloadFromDisk(build);
         assertEquals(
-                3, build.getAction(ACIPluginBuildAction.class).getFileError().size());
-        var error = build.getAction(ACIPluginBuildAction.class).getFileError().get(0);
+                3,
+                build.getAction(SummaryReportBuildAction.class).getFileError().size());
+        var error =
+                build.getAction(SummaryReportBuildAction.class).getFileError().get(0);
         assertEquals("report.xml", error.getFileName());
         assertEquals("Cause : legacy failure", error.getMessage());
 
@@ -367,7 +370,7 @@ class ACIPluginPublisherTest {
     @Test
     void invalidReportIsShownAsError() throws Exception {
         FreeStyleBuild build = buildWithReport("broken", "<section name=\"x\">", true);
-        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        SummaryReportBuildAction action = build.getAction(SummaryReportBuildAction.class);
         assertEquals(1, action.getFileError().size());
         assertEquals("artifact/report.xml", action.getFileError().get(0).resolveHref(null));
 
@@ -391,7 +394,7 @@ class ACIPluginPublisherTest {
                     true);
 
             for (int pass = 0; pass < 2; pass++) {
-                ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+                SummaryReportBuildAction action = build.getAction(SummaryReportBuildAction.class);
                 assertNotNull(action);
                 assertTrue(action.getReport().getSection().isEmpty());
                 assertEquals(1, action.getFileError().size());
@@ -433,7 +436,7 @@ class ACIPluginPublisherTest {
     void jsonReportIsParsedRenderedAndStored() throws Exception {
         FreeStyleBuild build = buildWithFiles("json", "report.json", SIMPLE_JSON);
 
-        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        SummaryReportBuildAction action = build.getAction(SummaryReportBuildAction.class);
         assertNotNull(action);
         assertTrue(action.getFileError().isEmpty(), action.getFileError().toString());
         List<Section> sections = action.getReport().getSection();
@@ -455,7 +458,7 @@ class ACIPluginPublisherTest {
         reloadFromDisk(build);
         assertEquals(
                 "JsonSection",
-                build.getAction(ACIPluginBuildAction.class)
+                build.getAction(SummaryReportBuildAction.class)
                         .getReport()
                         .getSection()
                         .get(0)
@@ -466,7 +469,7 @@ class ACIPluginPublisherTest {
     void invalidJsonReportIsShownAsError() throws Exception {
         // well-formed JSON, but not a report: only the JSON reader refuses an unknown key
         FreeStyleBuild build = buildWithFiles("brokenjson", "report.json", "{\"section\":{\"colour\":\"red\"}}");
-        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        SummaryReportBuildAction action = build.getAction(SummaryReportBuildAction.class);
         assertTrue(action.getReport().getSection().isEmpty());
         assertEquals(1, action.getFileError().size());
         assertEquals("1/artifact/report.json", action.getFileError().get(0).resolveHref("1/"));
@@ -486,7 +489,7 @@ class ACIPluginPublisherTest {
     @Test
     void upperCaseJsonExtensionIsReadAsJson() throws Exception {
         FreeStyleBuild build = buildWithFiles("uppercase", "REPORT.JSON", SIMPLE_JSON);
-        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        SummaryReportBuildAction action = build.getAction(SummaryReportBuildAction.class);
         assertTrue(action.getFileError().isEmpty(), action.getFileError().toString());
         assertEquals(1, action.getReport().getSection().size());
         assertEquals("JsonSection", action.getReport().getSection().get(0).getSectionName());
@@ -497,7 +500,7 @@ class ACIPluginPublisherTest {
         // XML is read whatever the file is called; JSON only from a file that ends with .json
         FreeStyleBuild build =
                 buildWithFiles("otherext", "report.txt", SIMPLE_XML, "noext", SIMPLE_XML, "report.json5", SIMPLE_JSON);
-        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        SummaryReportBuildAction action = build.getAction(SummaryReportBuildAction.class);
 
         List<Section> sections = action.getReport().getSection();
         assertEquals(2, sections.size());
@@ -516,7 +519,7 @@ class ACIPluginPublisherTest {
     void yamlReportIsParsedRenderedAndStored() throws Exception {
         FreeStyleBuild build = buildWithFiles("yaml", "report.yaml", SIMPLE_YAML);
 
-        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        SummaryReportBuildAction action = build.getAction(SummaryReportBuildAction.class);
         assertNotNull(action);
         assertTrue(action.getFileError().isEmpty(), action.getFileError().toString());
         List<Section> sections = action.getReport().getSection();
@@ -538,7 +541,7 @@ class ACIPluginPublisherTest {
         reloadFromDisk(build);
         assertEquals(
                 "YamlSection",
-                build.getAction(ACIPluginBuildAction.class)
+                build.getAction(SummaryReportBuildAction.class)
                         .getReport()
                         .getSection()
                         .get(0)
@@ -549,7 +552,7 @@ class ACIPluginPublisherTest {
     void invalidYamlReportIsShownAsError() throws Exception {
         // well-formed YAML, but not a report: only the YAML reader refuses an unknown key
         FreeStyleBuild build = buildWithFiles("brokenyaml", "report.yml", "section:\n  colour: red\n");
-        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        SummaryReportBuildAction action = build.getAction(SummaryReportBuildAction.class);
         assertTrue(action.getReport().getSection().isEmpty());
         assertEquals(1, action.getFileError().size());
         assertEquals("1/artifact/report.yml", action.getFileError().get(0).resolveHref("1/"));
@@ -583,7 +586,7 @@ class ACIPluginPublisherTest {
                 SIMPLE_YAML,
                 "f.yml.txt",
                 SIMPLE_YAML);
-        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        SummaryReportBuildAction action = build.getAction(SummaryReportBuildAction.class);
 
         List<Section> sections = action.getReport().getSection();
         assertEquals(4, sections.size(), action.getFileError().toString());
@@ -605,7 +608,7 @@ class ACIPluginPublisherTest {
     @Test
     void xmlAndJsonReportsInOneBuildGiveTwoSections() throws Exception {
         FreeStyleBuild build = buildWithFiles("both", "report.xml", SIMPLE_XML, "report.json", SIMPLE_JSON);
-        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        SummaryReportBuildAction action = build.getAction(SummaryReportBuildAction.class);
         assertTrue(action.getFileError().isEmpty(), action.getFileError().toString());
 
         // files are read in the order of their names
@@ -663,7 +666,8 @@ class ACIPluginPublisherTest {
         // a single quote would break out of a JavaScript string (SECURITY-3750); '"' is not allowed in
         // job names on Windows, because jobs are stored in directories named after them
         FreeStyleBuild build = buildWithReport("x'ss job", MALICIOUS_REPORT, true);
-        assertTrue(build.getAction(ACIPluginBuildAction.class).getFileError().isEmpty());
+        assertTrue(
+                build.getAction(SummaryReportBuildAction.class).getFileError().isEmpty());
 
         try (JenkinsRule.WebClient wc = j.createWebClient()) {
             // fails on any JavaScript error, so this also checks summary_report.js
@@ -740,7 +744,7 @@ class ACIPluginPublisherTest {
     @Test
     void maliciousJsonReportIsRenderedSafely() throws Exception {
         FreeStyleBuild build = buildWithFiles("x'ss json job", "report.json", MALICIOUS_JSON_REPORT);
-        ACIPluginBuildAction action = build.getAction(ACIPluginBuildAction.class);
+        SummaryReportBuildAction action = build.getAction(SummaryReportBuildAction.class);
         assertTrue(action.getFileError().isEmpty(), action.getFileError().toString());
         // the values reach the model as they are written; they are made safe when they are rendered
         Section section = action.getReport().getSection().get(0);
@@ -824,9 +828,9 @@ class ACIPluginPublisherTest {
     @Test
     void freestyleReportOptionsRoundTripAndApplyToBuilds() throws Exception {
         FreeStyleProject project = buildWithReport("options", "<section>", true).getParent();
-        ACIPluginPublisher publisher = project.getPublishersList().get(ACIPluginPublisher.class);
+        SummaryReportPublisher publisher = project.getPublishersList().get(SummaryReportPublisher.class);
         publisher.setAllowEmpty(false);
-        publisher.setFailOnError(ACIPluginPublisher.ErrorBehavior.unstable);
+        publisher.setFailOnError(SummaryReportPublisher.ErrorBehavior.unstable);
         try (JenkinsRule.WebClient wc = j.createWebClient()) {
             HtmlPage page = wc.getPage(project, "configure");
             List<DomElement> options = page.getByXPath("//select[@name='failOnError']/option");
@@ -835,9 +839,9 @@ class ACIPluginPublisherTest {
                     options.stream().map(DomElement::asNormalizedText).toList());
         }
         j.configRoundtrip(project);
-        ACIPluginPublisher saved = project.getPublishersList().get(ACIPluginPublisher.class);
+        SummaryReportPublisher saved = project.getPublishersList().get(SummaryReportPublisher.class);
         assertFalse(saved.isAllowEmpty());
-        assertEquals(ACIPluginPublisher.ErrorBehavior.unstable, saved.getFailOnError());
+        assertEquals(SummaryReportPublisher.ErrorBehavior.unstable, saved.getFailOnError());
         j.assertBuildStatus(Result.UNSTABLE, project.scheduleBuild2(0));
     }
 
@@ -850,17 +854,17 @@ class ACIPluginPublisherTest {
             assertEquals(1, text.split("Freestyle summary", -1).length - 1, text);
         }
         FreeStyleProject project = build.getParent();
-        ACIPluginPublisher before = project.getPublishersList().get(ACIPluginPublisher.class);
+        SummaryReportPublisher before = project.getPublishersList().get(SummaryReportPublisher.class);
         j.configRoundtrip(project);
-        j.assertEqualDataBoundBeans(before, project.getPublishersList().get(ACIPluginPublisher.class));
+        j.assertEqualDataBoundBeans(before, project.getPublishersList().get(SummaryReportPublisher.class));
     }
 
     @Test
     void stepAndFieldsHaveHelp() throws Exception {
         assertEquals(
                 "Publish Summary Reports",
-                j.jenkins.getDescriptorByType(ACIPluginDescriptor.class).getDisplayName());
-        String helpUrl = "descriptorByName/hudson.plugins.summary_report.ACIPluginPublisher/help";
+                j.jenkins.getDescriptorByType(SummaryReportDescriptor.class).getDisplayName());
+        String helpUrl = "descriptorByName/hudson.plugins.summary_report.SummaryReportPublisher/help";
         try (JenkinsRule.WebClient wc = j.createWebClient()) {
             assertTrue(help(wc, helpUrl).contains("archived artifacts"));
             assertTrue(help(wc, helpUrl + "/name").contains("Ant-style patterns"));
@@ -875,12 +879,14 @@ class ACIPluginPublisherTest {
     @Test
     void configPageShowsHelpButtons() throws Exception {
         FreeStyleProject project = j.createFreeStyleProject("help");
-        project.getPublishersList().add(new ACIPluginPublisher("*.xml"));
+        project.getPublishersList().add(new SummaryReportPublisher("*.xml"));
         try (JenkinsRule.WebClient wc = j.createWebClient()) {
             HtmlPage page = wc.getPage(project, "configure");
             String html = page.asXml();
-            assertTrue(html.contains("ACIPluginPublisher/help/name"), "no help for Files to parse");
-            assertTrue(html.contains("ACIPluginPublisher/help/shownOnProjectPage"), "no help for Show on Project Page");
+            assertTrue(html.contains("SummaryReportPublisher/help/name"), "no help for Files to parse");
+            assertTrue(
+                    html.contains("SummaryReportPublisher/help/shownOnProjectPage"),
+                    "no help for Show on Project Page");
         }
     }
 
@@ -889,19 +895,19 @@ class ACIPluginPublisherTest {
         Locale locale = Locale.forLanguageTag("en-XA");
         assertEquals(
                 "Localized publisher",
-                Messages._ACIPluginDescriptor_DisplayName().toString(locale));
+                Messages._SummaryReportDescriptor_DisplayName().toString(locale));
         assertEquals(
                 "Localized none",
-                Messages._ACIPluginPublisher_ErrorBehavior_None().toString(locale));
+                Messages._SummaryReportPublisher_ErrorBehavior_None().toString(locale));
         assertEquals(
                 "Localized unstable",
-                Messages._ACIPluginPublisher_ErrorBehavior_Unstable().toString(locale));
+                Messages._SummaryReportPublisher_ErrorBehavior_Unstable().toString(locale));
         assertEquals(
                 "Localized failure",
-                Messages._ACIPluginPublisher_ErrorBehavior_Failure().toString(locale));
+                Messages._SummaryReportPublisher_ErrorBehavior_Failure().toString(locale));
 
         FreeStyleProject project = j.createFreeStyleProject("localized");
-        project.getPublishersList().add(new ACIPluginPublisher("*.xml"));
+        project.getPublishersList().add(new SummaryReportPublisher("*.xml"));
         try (JenkinsRule.WebClient wc = j.createWebClient()) {
             HtmlPage page = wc.getPage(project, "configure");
             String text = page.asNormalizedText();
@@ -921,11 +927,11 @@ class ACIPluginPublisherTest {
     void publishingTwiceInOneBuildDoesNotDuplicate() throws Exception {
         FreeStyleBuild build =
                 buildWithReport("twice", "<section name=\"Once\"><field name=\"f\" value=\"v\"/></section>", true);
-        new ACIPluginPublisher("*.xml", true).perform(build, build.getWorkspace(), null, j.createTaskListener());
-        assertEquals(1, build.getActions(ACIPluginBuildAction.class).size());
+        new SummaryReportPublisher("*.xml", true).perform(build, build.getWorkspace(), null, j.createTaskListener());
+        assertEquals(1, build.getActions(SummaryReportBuildAction.class).size());
         assertEquals(
                 1,
-                build.getAction(ACIPluginBuildAction.class)
+                build.getAction(SummaryReportBuildAction.class)
                         .getReport()
                         .getSection()
                         .size());
@@ -937,14 +943,14 @@ class ACIPluginPublisherTest {
                 buildWithReport("limit", "<section name=\"Old\"><field name=\"f\" value=\"v\"/></section>", true);
         FreeStyleProject project = first.getParent();
         project.getPublishersList().clear();
-        for (int i = 1; i < ACIPluginProjectAction.MAX_BUILDS_TO_INSPECT; i++) {
+        for (int i = 1; i < SummaryReportProjectAction.MAX_BUILDS_TO_INSPECT; i++) {
             j.buildAndAssertSuccess(project);
         }
         // the build with a summary is exactly the last one inspected
-        assertEquals(first, ACIPluginProjectAction.findLastFinishedBuild(project));
+        assertEquals(first, SummaryReportProjectAction.findLastFinishedBuild(project));
         j.buildAndAssertSuccess(project);
         // one more build pushes it out of the window
-        assertEquals(null, ACIPluginProjectAction.findLastFinishedBuild(project));
+        assertEquals(null, SummaryReportProjectAction.findLastFinishedBuild(project));
     }
 
     @Test
@@ -1077,7 +1083,7 @@ class ACIPluginPublisherTest {
             }
         });
         project.getPublishersList().add(new ArtifactArchiver("*.xml", "", true));
-        project.getPublishersList().add(new ACIPluginPublisher("*.xml", true));
+        project.getPublishersList().add(new SummaryReportPublisher("*.xml", true));
         FreeStyleBuild build = j.buildAndAssertSuccess(project);
         try (JenkinsRule.WebClient wc = j.createWebClient()) {
             DomElement details = wc.getPage(build).getFirstByXPath("//details[@data-summary-report-key]");
@@ -1107,7 +1113,7 @@ class ACIPluginPublisherTest {
             }
         });
         project.getPublishersList().add(new ArtifactArchiver("*.xml", "", true));
-        project.getPublishersList().add(new ACIPluginPublisher(pattern, true));
+        project.getPublishersList().add(new SummaryReportPublisher(pattern, true));
         return j.assertBuildStatusSuccess(
                 project.scheduleBuild2(0, new ParametersAction(new StringParameterValue("REPORT", parameterValue))));
     }
@@ -1115,12 +1121,13 @@ class ACIPluginPublisherTest {
     /** Reads build.xml again and attaches the action to the build, as Jenkins does when it loads a build. */
     private static void reloadFromDisk(FreeStyleBuild build) throws java.io.IOException {
         build.reload();
-        build.getAction(ACIPluginBuildAction.class).onLoad(build);
+        build.getAction(SummaryReportBuildAction.class).onLoad(build);
     }
 
     private static List<String> sectionNames(FreeStyleBuild build) {
         List<String> names = new ArrayList<>();
-        for (Section s : build.getAction(ACIPluginBuildAction.class).getReport().getSection()) {
+        for (Section s :
+                build.getAction(SummaryReportBuildAction.class).getReport().getSection()) {
             names.add(s.getSectionName());
         }
         return names;
@@ -1130,13 +1137,14 @@ class ACIPluginPublisherTest {
     void parameterInPatternIsExpanded() throws Exception {
         FreeStyleBuild build = buildWithPattern("expand", "${REPORT}.xml", "wanted");
         assertEquals(List.of("Wanted"), sectionNames(build));
-        assertTrue(build.getAction(ACIPluginBuildAction.class).getFileError().isEmpty());
+        assertTrue(
+                build.getAction(SummaryReportBuildAction.class).getFileError().isEmpty());
         // the configuration keeps the pattern as it was entered
         assertEquals(
                 "${REPORT}.xml",
                 build.getParent()
                         .getPublishersList()
-                        .get(ACIPluginPublisher.class)
+                        .get(SummaryReportPublisher.class)
                         .getName());
     }
 
@@ -1151,7 +1159,8 @@ class ACIPluginPublisherTest {
         FreeStyleBuild build = buildWithPattern("escape", "${REPORT}.xml", "../outside");
         assertTrue(new File(build.getRootDir(), "outside.xml").isFile());
         assertEquals(List.of(), sectionNames(build));
-        assertTrue(build.getAction(ACIPluginBuildAction.class).getFileError().isEmpty());
+        assertTrue(
+                build.getAction(SummaryReportBuildAction.class).getFileError().isEmpty());
     }
 
     @Test
@@ -1178,7 +1187,7 @@ class ACIPluginPublisherTest {
     private static JSONObject summaryAction(JSONObject build) {
         for (Object action : build.getJSONArray("actions")) {
             JSONObject a = (JSONObject) action;
-            if (ACIPluginBuildAction.class.getName().equals(a.optString("_class"))) {
+            if (SummaryReportBuildAction.class.getName().equals(a.optString("_class"))) {
                 return a;
             }
         }

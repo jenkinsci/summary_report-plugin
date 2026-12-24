@@ -29,7 +29,7 @@ THE SOFTWARE.
         <summary>${b.accordionName}</summary>
         <div class="summary_report_accordion_body">
             <j:set var="objects" value="${b.objectList}"/>
-            <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentObjects.jelly"/>
+            <st:include class="hudson.plugins.summary_report.SummaryReportBuildAction" page="componentObjects.jelly"/>
         </div>
     </details>
 </j:jelly>

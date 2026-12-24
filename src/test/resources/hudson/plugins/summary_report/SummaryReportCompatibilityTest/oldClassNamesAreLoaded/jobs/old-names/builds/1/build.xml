@@ -1,0 +1,27 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<build>
+  <actions>
+    <hudson.plugins.summary__report.ACIPluginBuildAction>
+      <fileErrors/>
+      <publishedFiles>
+        <string>broken.xml</string>
+        <string>report.xml</string>
+      </publishedFiles>
+      <shownOnProjectPage>false</shownOnProjectPage>
+    </hudson.plugins.summary__report.ACIPluginBuildAction>
+  </actions>
+  <queueId>1</queueId>
+  <timestamp>1798098184538</timestamp>
+  <startTime>1798098184560</startTime>
+  <result>UNSTABLE</result>
+  <duration>565</duration>
+  <charset>UTF-8</charset>
+  <keepLog>false</keepLog>
+  <builtOn></builtOn>
+  <workspace>/workspace/old-names</workspace>
+  <hudsonVersion>2.568.3</hudsonVersion>
+  <scm class="hudson.scm.NullChangeLogParser"/>
+  <culprits class="java.util.Collections$UnmodifiableSet">
+    <c class="sorted-set"/>
+  </culprits>
+</build>

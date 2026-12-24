@@ -46,11 +46,11 @@ import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.DataBoundSetter;
 
 /**
- * ACIPluginPublisher Is the main class for
+ * SummaryReportPublisher Is the main class for
  * publishing data over build and project page.
  */
 @SuppressWarnings("unchecked")
-public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
+public class SummaryReportPublisher extends Recorder implements SimpleBuildStep {
 
     /* The list name of the files to parse */
     private String name;
@@ -68,9 +68,9 @@ public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
     private ErrorBehavior failOnError;
 
     public enum ErrorBehavior {
-        none(Messages._ACIPluginPublisher_ErrorBehavior_None()),
-        unstable(Messages._ACIPluginPublisher_ErrorBehavior_Unstable()),
-        failure(Messages._ACIPluginPublisher_ErrorBehavior_Failure());
+        none(Messages._SummaryReportPublisher_ErrorBehavior_None()),
+        unstable(Messages._SummaryReportPublisher_ErrorBehavior_Unstable()),
+        failure(Messages._SummaryReportPublisher_ErrorBehavior_Failure());
 
         private final Localizable displayName;
 
@@ -107,7 +107,7 @@ public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
      * 		Comma separated Ant patterns of the report files, relative to the archived artifacts
      */
     @DataBoundConstructor
-    public ACIPluginPublisher(final String name) {
+    public SummaryReportPublisher(final String name) {
         this.name = name;
     }
 
@@ -118,7 +118,7 @@ public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
      * @param shownOnProjectPage
      * 		Whether or not to display the report on the Project page
      */
-    public ACIPluginPublisher(final String name, final boolean shownOnProjectPage) {
+    public SummaryReportPublisher(final String name, final boolean shownOnProjectPage) {
         this.name = name;
         this.shownOnProjectPage = shownOnProjectPage;
     }
@@ -158,7 +158,7 @@ public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
      */
     @Override
     public Action getProjectAction(final AbstractProject<?, ?> project) {
-        return new ACIPluginProjectAction(project);
+        return new SummaryReportProjectAction(project);
     }
 
     /**
@@ -217,7 +217,7 @@ public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
         }
 
         if (filesToParse.isEmpty()) {
-            listener.getLogger().println(Messages.ACIPluginPublisher_NoMatchingArtifact(pattern));
+            listener.getLogger().println(Messages.SummaryReportPublisher_NoMatchingArtifact(pattern));
             if (!isAllowEmpty()) {
                 build.setResult(Result.FAILURE);
             }
@@ -225,11 +225,11 @@ public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
 
         // One summary per build: later calls (e.g. other Pipeline stages) append to it.
         // Only the lookup/creation is locked, on this build, so unrelated builds never wait.
-        ACIPluginBuildAction buildAction;
+        SummaryReportBuildAction buildAction;
         synchronized (build) {
-            buildAction = build.getAction(ACIPluginBuildAction.class);
+            buildAction = build.getAction(SummaryReportBuildAction.class);
             if (buildAction == null) {
-                buildAction = new ACIPluginBuildAction(build, new ArrayList<String>());
+                buildAction = new SummaryReportBuildAction(build, new ArrayList<String>());
                 build.addAction(buildAction);
             }
         }
@@ -242,12 +242,12 @@ public class ACIPluginPublisher extends Recorder implements SimpleBuildStep {
             parseFailed = buildAction.getParseErrorCount() > previousErrors;
         }
         for (String skipped : skippedFiles) {
-            listener.getLogger().println(Messages.ACIPluginPublisher_SkippingDuplicateReport(skipped));
+            listener.getLogger().println(Messages.SummaryReportPublisher_SkippingDuplicateReport(skipped));
         }
         buildAction.setShownOnProjectPage(shownOnProjectPage);
         if (parseFailed && getFailOnError() != ErrorBehavior.none) {
             Result result = getFailOnError() == ErrorBehavior.failure ? Result.FAILURE : Result.UNSTABLE;
-            listener.getLogger().println(Messages.ACIPluginPublisher_ReportParsingFailed(result));
+            listener.getLogger().println(Messages.SummaryReportPublisher_ReportParsingFailed(result));
             build.setResult(result);
         }
     }

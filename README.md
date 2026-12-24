@@ -411,11 +411,11 @@ brackets):
 curl -g -u user:api-token "https://jenkins.example.com/job/my-job/42/api/json?tree=actions[report[sections[name,content[name,value]]]]"
 ```
 
-The summary is the action whose `_class` is `hudson.plugins.summary_report.ACIPluginBuildAction`:
+The summary is the action whose `_class` is `hudson.plugins.summary_report.SummaryReportBuildAction`:
 
 ```json
 {
-  "_class": "hudson.plugins.summary_report.ACIPluginBuildAction",
+  "_class": "hudson.plugins.summary_report.SummaryReportBuildAction",
   "report": {
     "sections": [
       {

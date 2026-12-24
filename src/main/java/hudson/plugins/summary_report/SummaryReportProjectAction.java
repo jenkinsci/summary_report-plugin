@@ -32,7 +32,7 @@ import hudson.model.Run;
 /**
  * Action to perform at project page: shows the summary of the last completed build that has one.
  */
-public class ACIPluginProjectAction implements Action {
+public class SummaryReportProjectAction implements Action {
 
     /**
      * Name of the URL where results are available.
@@ -53,7 +53,7 @@ public class ACIPluginProjectAction implements Action {
      * @param project
      * 		Assign the current project
      */
-    public ACIPluginProjectAction(final Job<?, ?> project) {
+    public SummaryReportProjectAction(final Job<?, ?> project) {
         this.project = project;
     }
 
@@ -63,7 +63,7 @@ public class ACIPluginProjectAction implements Action {
      * @param project
      * 		Assign the current project
      */
-    public ACIPluginProjectAction(final AbstractProject<?, ?> project) {
+    public SummaryReportProjectAction(final AbstractProject<?, ?> project) {
         this((Job<?, ?>) project);
     }
 
@@ -108,7 +108,7 @@ public class ACIPluginProjectAction implements Action {
     static Run<?, ?> findLastFinishedBuild(Job<?, ?> job) {
         Run<?, ?> run = job.getLastCompletedBuild();
         for (int i = 0; run != null && i < MAX_BUILDS_TO_INSPECT; i++) {
-            if (!run.isBuilding() && run.getAction(ACIPluginBuildAction.class) != null) {
+            if (!run.isBuilding() && run.getAction(SummaryReportBuildAction.class) != null) {
                 return run;
             }
             run = run.getPreviousCompletedBuild();
@@ -117,9 +117,9 @@ public class ACIPluginProjectAction implements Action {
     }
 
     @CheckForNull
-    private ACIPluginBuildAction getLastBuildAction() {
+    private SummaryReportBuildAction getLastBuildAction() {
         Run<?, ?> build = getLastFinishedBuild();
-        return build == null ? null : build.getAction(ACIPluginBuildAction.class);
+        return build == null ? null : build.getAction(SummaryReportBuildAction.class);
     }
 
     /**
@@ -128,8 +128,8 @@ public class ACIPluginProjectAction implements Action {
      * @return the contents, or {@code null} if there is no such build
      */
     @CheckForNull
-    public ACIPluginBuildAction.Contents getContents() {
-        ACIPluginBuildAction resultAction = getLastBuildAction();
+    public SummaryReportBuildAction.Contents getContents() {
+        SummaryReportBuildAction resultAction = getLastBuildAction();
         return resultAction == null ? null : resultAction.getContents();
     }
 
@@ -163,13 +163,13 @@ public class ACIPluginProjectAction implements Action {
      */
     public boolean isShownOnProjectPage() {
         if (project instanceof AbstractProject) {
-            ACIPluginPublisher publisher =
-                    ((AbstractProject<?, ?>) project).getPublishersList().get(ACIPluginPublisher.class);
+            SummaryReportPublisher publisher =
+                    ((AbstractProject<?, ?>) project).getPublishersList().get(SummaryReportPublisher.class);
             if (publisher != null) {
                 return publisher.isShownOnProjectPage();
             }
         }
-        ACIPluginBuildAction action = getLastBuildAction();
+        SummaryReportBuildAction action = getLastBuildAction();
         if (action == null) {
             return false;
         }

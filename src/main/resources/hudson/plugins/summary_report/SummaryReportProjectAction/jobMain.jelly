@@ -38,7 +38,7 @@ THE SOFTWARE.
             <!-- links are relative to the build page, the job page is one level up -->
             <j:set var="buildn" value="${lastBuild.number}/"/>
             <table class="summary_report_project_rows">
-                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentSummaryRows.jelly"/>
+                <st:include class="hudson.plugins.summary_report.SummaryReportBuildAction" page="componentSummaryRows.jelly"/>
             </table>
         </div>
     </j:if>

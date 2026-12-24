@@ -29,16 +29,16 @@ THE SOFTWARE.
     <j:forEach var="b" items="${a.objectList}" indexVar="indexB">
         <j:choose>
             <j:when test="${b.status == 'table'}">
-                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentTable.jelly"/>
+                <st:include class="hudson.plugins.summary_report.SummaryReportBuildAction" page="componentTable.jelly"/>
             </j:when>
             <j:when test="${b.status == 'field'}">
-                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentField.jelly"/>
+                <st:include class="hudson.plugins.summary_report.SummaryReportBuildAction" page="componentField.jelly"/>
             </j:when>
             <j:when test="${b.status == 'accordion'}">
-                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentAccordion.jelly"/>
+                <st:include class="hudson.plugins.summary_report.SummaryReportBuildAction" page="componentAccordion.jelly"/>
             </j:when>
             <j:when test="${b.status == 'tabs'}">
-                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentTabs.jelly"/>
+                <st:include class="hudson.plugins.summary_report.SummaryReportBuildAction" page="componentTabs.jelly"/>
             </j:when>
         </j:choose>
     </j:forEach>
