@@ -26,7 +26,8 @@ THE SOFTWARE.
 <j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
     <!-- Expects: b (Table), buildn. Sorting uses the 'sortable' support built into Jenkins core. -->
     <j:set var="hasHeader" value="${b.header and b.trList.size() > 0}"/>
-    <table class="${hasHeader and b.sortable ? 'summary_report_table sortable' : 'summary_report_table'}">
+    <table class="${hasHeader and b.sortable ? 'summary_report_table sortable' : 'summary_report_table'}"
+           data-datatables="${b.datatables ? 'true' : null}">
         <j:if test="${hasHeader}">
             <thead>
                 <j:set var="headerCell" value="${true}"/>

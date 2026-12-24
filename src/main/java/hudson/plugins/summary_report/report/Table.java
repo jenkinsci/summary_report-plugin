@@ -36,6 +36,7 @@ public class Table {
     private String status;
     private ArrayList<Tr> trList;
     private String sorttable;
+    private String datatables;
     private boolean header;
 
     /**
@@ -128,5 +129,14 @@ public class Table {
     /** @return whether the table should be rendered sortable */
     public boolean isSortable() {
         return Flags.isEnabled(sorttable);
+    }
+
+    public void setDatatables(final String datatables) {
+        this.datatables = datatables;
+    }
+
+    /** @return whether the table should opt into DataTables enhancement */
+    public boolean isDatatables() {
+        return Flags.isEnabled(datatables);
     }
 }
