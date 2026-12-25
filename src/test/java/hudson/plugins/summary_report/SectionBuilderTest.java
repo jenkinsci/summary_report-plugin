@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import hudson.plugins.summary_report.report.Accordion;
+import hudson.plugins.summary_report.report.Card;
 import hudson.plugins.summary_report.report.Field;
 import hudson.plugins.summary_report.report.Section;
 import hudson.plugins.summary_report.report.Tab;
@@ -459,6 +460,131 @@ class SectionBuilderTest {
         assertEquals(2, accordion.getObjectList().size());
         assertField(accordion.getObjectList().get(0), "inner", "inside the accordion");
         assertInstanceOf(Table.class, accordion.getObjectList().get(1));
+    }
+
+    @Test
+    void accordionInsideTabKeepsItsFieldAndTableInsideAccordion() {
+        SectionBuilder builder = new SectionBuilder();
+        builder.startSection("Nested components", null, null, null, null);
+
+        builder.startTabs();
+        builder.startTab("Details");
+        builder.startAccordion("Environment", null);
+
+        field(builder, "Agent", "linux");
+
+        builder.startTable(null, null);
+        builder.startRow();
+        cell(builder, "JDK", null, null, null);
+        cell(builder, "21", null, null, null);
+        builder.endRow();
+        builder.endTable();
+
+        builder.endAccordion();
+        builder.endTab();
+        builder.endTabs();
+        builder.endSection();
+
+        Section section = builder.build();
+        Tabs tabs = assertInstanceOf(Tabs.class, section.getObjectList().get(0));
+        Tab tab = tabs.getTabList().get(0);
+        assertEquals(1, tab.getObjectList().size());
+
+        Accordion accordion =
+                assertInstanceOf(Accordion.class, tab.getObjectList().get(0));
+        assertEquals(2, accordion.getObjectList().size());
+        assertField(accordion.getObjectList().get(0), "Agent", "linux");
+        assertInstanceOf(Table.class, accordion.getObjectList().get(1));
+    }
+
+    @Test
+    void cardIsAttachedToTheSectionWithItsTitle() {
+        SectionBuilder builder = new SectionBuilder();
+        builder.startSection("Card test", null, null, null, null);
+
+        builder.startCard("Build Information");
+        builder.endCard();
+
+        builder.endSection();
+        Section section = builder.build();
+
+        assertEquals(1, section.getObjectList().size());
+
+        Card card = assertInstanceOf(Card.class, section.getObjectList().get(0));
+        assertEquals("Build Information", card.getTitle());
+        assertEquals(0, card.getObjectList().size());
+    }
+
+    @Test
+    void fieldInsideCardIsAttachedToTheCard() {
+        SectionBuilder builder = new SectionBuilder();
+        builder.startSection("Card test", null, null, null, null);
+
+        builder.startCard("Build Information");
+        field(builder, "Build Status", "Success");
+        builder.endCard();
+
+        builder.endSection();
+        Section section = builder.build();
+
+        assertEquals(1, section.getObjectList().size());
+
+        Card card = assertInstanceOf(Card.class, section.getObjectList().get(0));
+        assertEquals(1, card.getObjectList().size());
+
+        assertField(card.getObjectList().get(0), "Build Status", "Success");
+    }
+
+    @Test
+    void tableInsideCardIsAttachedToTheCard() {
+        SectionBuilder builder = new SectionBuilder();
+        builder.startSection("Card test", null, null, null, null);
+
+        builder.startCard("Build Information");
+        builder.startTable(null, null);
+        builder.startRow();
+        cell(builder, "Build Status", null, null, null);
+        cell(builder, "Success", null, null, null);
+        builder.endRow();
+        builder.endTable();
+        builder.endCard();
+
+        builder.endSection();
+        Section section = builder.build();
+
+        assertEquals(1, section.getObjectList().size());
+
+        Card card = assertInstanceOf(Card.class, section.getObjectList().get(0));
+        assertEquals(1, card.getObjectList().size());
+
+        Table table = assertInstanceOf(Table.class, card.getObjectList().get(0));
+        assertEquals(1, table.getTrList().size());
+        assertEquals(2, table.getTrList().get(0).getTdList().size());
+    }
+
+    @Test
+    void tabsInsideCardAreAttachedToTheCard() {
+        SectionBuilder builder = new SectionBuilder();
+        builder.startSection("Card test", null, null, null, null);
+
+        builder.startCard("Build Information");
+        builder.startTabs();
+        builder.startTab("Details");
+        field(builder, "Build Status", "Success");
+        builder.endTab();
+        builder.endTabs();
+        builder.endCard();
+
+        builder.endSection();
+        Section section = builder.build();
+
+        assertEquals(1, section.getObjectList().size());
+
+        Card card = assertInstanceOf(Card.class, section.getObjectList().get(0));
+        assertEquals(1, card.getObjectList().size());
+
+        Tabs tabs = assertInstanceOf(Tabs.class, card.getObjectList().get(0));
+        assertEquals(1, tabs.getTabList().size());
     }
 
     @Test

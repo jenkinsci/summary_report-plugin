@@ -33,9 +33,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sun.net.httpserver.HttpServer;
 import hudson.plugins.summary_report.report.Accordion;
+import hudson.plugins.summary_report.report.Card;
 import hudson.plugins.summary_report.report.Field;
 import hudson.plugins.summary_report.report.Section;
 import hudson.plugins.summary_report.report.Table;
+import hudson.plugins.summary_report.report.Tabs;
 import hudson.plugins.summary_report.report.Td;
 import hudson.plugins.summary_report.report.Tr;
 import java.io.CharConversionException;
@@ -556,6 +558,80 @@ class ParserXmlTest {
         assertFalse(((Accordion) objects.get(3)).isOpen());
         assertFalse(((Accordion) objects.get(4)).isOpen());
         assertFalse(((Accordion) objects.get(5)).isOpen());
+    }
+
+    @Test
+    void cardTitleAndFieldAreParsed() throws Exception {
+        ParserXml parser = parserFor("<section name=\"s\">"
+                + "<card title=\"Build Information\">"
+                + "<field name=\"Build Status\" value=\"Success\"/>"
+                + "</card>"
+                + "</section>");
+
+        assertEquals("", parser.parse());
+
+        Section section = parser.result();
+        assertNotNull(section);
+        assertEquals(1, section.getObjectList().size());
+
+        Card card = (Card) section.getObjectList().get(0);
+        assertEquals("Build Information", card.getTitle());
+        assertEquals(1, card.getObjectList().size());
+
+        Field field = (Field) card.getObjectList().get(0);
+        assertEquals("Build Status", field.getFieldName());
+        assertEquals("Success", field.getFieldValue());
+    }
+
+    @Test
+    void tableInsideCardIsParsed() throws Exception {
+        ParserXml parser = parserFor("<section name=\"s\">"
+                + "<card title=\"Build Information\">"
+                + "<table><tr><td value=\"Build Status\"/>"
+                + "<td value=\"Success\"/></tr></table>"
+                + "</card>"
+                + "</section>");
+
+        assertEquals("", parser.parse());
+
+        Section section = parser.result();
+        Card card = (Card) section.getObjectList().get(0);
+
+        assertEquals(1, card.getObjectList().size());
+
+        Table table = (Table) card.getObjectList().get(0);
+        assertEquals(1, table.getTrList().size());
+        assertEquals(2, table.getTrList().get(0).getTdList().size());
+        assertEquals("Build Status", table.getTrList().get(0).getTdList().get(0).getTdValue());
+        assertEquals("Success", table.getTrList().get(0).getTdList().get(1).getTdValue());
+    }
+
+    @Test
+    void tabsInsideCardAreParsed() throws Exception {
+        ParserXml parser = parserFor("<section name=\"s\">"
+                + "<card title=\"Build Information\">"
+                + "<tabs>"
+                + "<tab name=\"Details\">"
+                + "<field name=\"Build Status\" value=\"Success\"/>"
+                + "</tab>"
+                + "</tabs>"
+                + "</card>"
+                + "</section>");
+
+        assertEquals("", parser.parse());
+
+        Section section = parser.result();
+        Card card = (Card) section.getObjectList().get(0);
+
+        assertEquals(1, card.getObjectList().size());
+
+        Tabs tabs = (Tabs) card.getObjectList().get(0);
+        assertEquals(1, tabs.getTabList().size());
+        assertEquals("Details", tabs.getTabList().get(0).getTabName());
+
+        Field field = (Field) tabs.getTabList().get(0).getObjectList().get(0);
+        assertEquals("Build Status", field.getFieldName());
+        assertEquals("Success", field.getFieldValue());
     }
 
     @Test

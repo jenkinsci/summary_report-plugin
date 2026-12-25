@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import hudson.plugins.summary_report.report.Accordion;
+import hudson.plugins.summary_report.report.Card;
 import hudson.plugins.summary_report.report.Field;
 import hudson.plugins.summary_report.report.Section;
 import hudson.plugins.summary_report.report.Tab;
@@ -84,6 +85,21 @@ class ParserJsonTest {
 
     private Section parse(String json) throws IOException {
         return parseFile(write(q(json)));
+    }
+
+    @Test
+    void cardWithFieldIsParsed() throws Exception {
+        Section section = parse(content("{'type':'card','title':'Build Information','content':["
+                + "{'type':'field','name':'Status','value':'Successful'}"
+                + "]}"));
+
+        Card card = assertInstanceOf(Card.class, section.getObjectList().get(0));
+        assertEquals("Build Information", card.getTitle());
+        assertEquals(1, card.getObjectList().size());
+
+        Field field = assertInstanceOf(Field.class, card.getObjectList().get(0));
+        assertEquals("Status", field.getFieldName());
+        assertEquals("Successful", field.getFieldValue());
     }
 
     /** Parse a file that must be refused, and check the contract for errors. */
@@ -164,6 +180,11 @@ class ParserJsonTest {
                 out.append(String.join("|", "accordion", accordion.getStatus(), accordion.getAccordionName()));
                 out.append('\n');
                 describe(out, indent + "  ", accordion.getObjectList());
+            } else if (object instanceof Card) {
+                Card card = (Card) object;
+                out.append(String.join("|", "card", card.getStatus(), card.getTitle()));
+                out.append('\n');
+                describe(out, indent + "  ", card.getObjectList());
             } else {
                 out.append("unexpected ").append(object).append('\n');
             }
@@ -196,7 +217,7 @@ class ParserJsonTest {
         assertEquals("", xml.parse());
         Section expected = xml.result();
         // the comparison would be worthless if the description left the content out
-        assertEquals(7, expected.getObjectList().size());
+        assertEquals(8, expected.getObjectList().size());
         assertTrue(describe(expected).contains("cell|UNSTABLE|#fef9c3|#854d0e|bold|2 tests failed|null|center|null"));
         assertTrue(describe(expected).contains("field|field|SpotBugs|0 issues|null|null|green|null"));
 
@@ -453,7 +474,7 @@ class ParserJsonTest {
                 content("{'type':'tabs','tabs':[],'name':'x'}"));
         assertError(
                 "section.content[0].tabs[1]: unknown key 'type'. Allowed keys: name, content",
-                content("{'type':'tabs','tabs':[{},{'type':'tab'}]}"));
+                content("{'type':'tabs','tabs':[{}, {'type':'tab'}]}"));
         assertError(
                 "section.content[0]: unknown key 'rows'. Allowed keys: type, name, open, content",
                 content("{'type':'accordion','rows':[]}"));
@@ -467,7 +488,7 @@ class ParserJsonTest {
     void keysAreCaseSensitive() throws Exception {
         assertError("unknown key 'Section'. Allowed keys: $schema, section", "{'Section':{}}");
         assertError(
-                "section.content[0].type: unknown type 'Field'. Expected one of: field, table, tabs, accordion",
+                "section.content[0].type: unknown type 'Field'. Expected one of: field, table, tabs, accordion, card",
                 content("{'type':'Field'}"));
     }
 
@@ -523,10 +544,10 @@ class ParserJsonTest {
     @Test
     void missingOrUnknownTypeIsAnError() throws Exception {
         assertError(
-                "section.content[0]: missing 'type'. Expected one of: field, table, tabs, accordion",
+                "section.content[0]: missing 'type'. Expected one of: field, table, tabs, accordion, card",
                 content("{'name':'n','value':'v'}"));
         assertError(
-                "section.content[2].type: unknown type 'chart'. Expected one of: field, table, tabs, accordion",
+                "section.content[2].type: unknown type 'chart'. Expected one of: field, table, tabs, accordion, card",
                 content("{'type':'field'},{'type':'field'},{'type':'chart'}"));
         assertError("section.content[0].type: expected a string, found a number", content("{'type':1}"));
         assertError(

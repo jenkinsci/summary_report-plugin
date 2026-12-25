@@ -26,6 +26,7 @@ Your build writes one or more small XML files. The plugin turns them into fields
   - [Table](#table)
   - [Tabs](#tabs)
   - [Accordion](#accordion)
+  - [Card](#card)
   - [Allowed attribute values](#allowed-attribute-values)
   - [Complete example](#complete-example)
 - [JSON reports](#json-reports)
@@ -40,7 +41,7 @@ Your build writes one or more small XML files. The plugin turns them into fields
 
 - Rich summary on the **build page**, and optionally on the **project page** (latest completed build). Each report
   section is shown as a row of the page's summary, next to the artifacts and test results, with its own icon.
-- Building blocks: **fields** (label and value, optional link), **tables** (colors, alignment, tooltips, links, optional sorting), **tabs** and **collapsible accordions**.
+- Building blocks: **fields** (label and value, optional link), **tables** (colors, alignment, tooltips, links, optional sorting), **tabs**, **collapsible accordions**, and **Bootstrap 5 cards**.
 - Any number of report files per build, one section per file. Works in Freestyle and Pipeline jobs, including
   several stages publishing to the same summary.
 - Remembers the selected tab and open accordions (per report file) in the browser.
@@ -148,7 +149,7 @@ These settings can worsen the overall build result without interrupting subseque
 
 ## Report format
 
-Each XML file contains exactly **one `<section>`**. A section holds any mix of fields, tables, tabs and accordions,
+Each XML file contains exactly **one `<section>`**. A section holds any mix of fields, tables, tabs, accordions and cards,
 which are displayed in document order.
 
 ```xml
@@ -157,6 +158,9 @@ which are displayed in document order.
   <table>...</table>
   <tabs>...</tabs>
   <accordion name="...">...</accordion>
+  <card title="Build details">
+    <field name="Build number" value="42"/>
+  </card>
 </section>
 ```
 
@@ -275,7 +279,22 @@ A collapsible block. It is closed by default and can contain **fields and tables
   <field name="LoginTest" value="timed out after 30 s"/>
 </accordion>
 ```
+### Card
 
+A Bootstrap 5 card container. It can contain **fields, tables, and tabs**.
+
+| Attribute | Description |
+|-----------|-------------|
+| `title` | Title displayed at the top of the card. |
+
+Example:
+
+```xml
+<card title="Build summary">
+  <field name="Build result" value="SUCCESS"/>
+  <field name="Build number" value="42"/>
+</card>
+```
 ### Allowed attribute values
 
 Reports are produced by builds, so the plugin only accepts safe values. A value that does not match is
@@ -315,14 +334,21 @@ and gives the same summary as the XML report with the same content.
         ]
       },
       { "type": "tabs", "tabs": [ { "name": "Performance", "content": [ { "type": "field", "name": "Average", "value": "182 ms" } ] } ] },
-      { "type": "accordion", "name": "Environment details", "content": [ { "type": "field", "name": "JDK", "value": "Temurin 21.0.5" } ] }
+      { "type": "accordion", "name": "Environment details", "content": [ { "type": "field", "name": "JDK", "value": "Temurin 21.0.5" } ] },
+            {
+        "type": "card",
+        "title": "Build details",
+        "content": [
+          { "type": "field", "name": "Build number", "value": "42" }
+        ]
+      }
     ]
   }
 }
 ```
 
 - The file is an object with one `section`. Its `content` is a list, shown in order. Each entry has a `type`:
-  `field`, `table`, `tabs` or `accordion`.
+  `field`, `table`, `tabs`, `accordion` or `card`.
 - The keys are the XML attributes of the same name. The text of a field or of a cell is given as `text`.
   A table needs `rows` (a list of rows, each a list of cells) and tabs need `tabs`.
 - A value is a string, a number or a boolean. `null` is not accepted.
@@ -371,6 +397,10 @@ section:
       name: Environment details
       content:
         - { type: field, name: JDK, value: Temurin 21.0.5 }
+    - type: card
+      title: Build details
+      content:
+        - { type: field, name: Build number, value: "42" }
 ```
 
 - A value is kept as it is written. A number or a boolean is not converted: `1.50` stays `1.50` and `yes`

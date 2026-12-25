@@ -22,7 +22,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 -->
 <?jelly escape-by-default='true'?>
-<?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
     <!-- Expects: b (Tabs), projectname, sectionKey, indexB, buildn. Behaviour lives in summary_report.js (no inline script, CSP compliant). -->
     <j:set var="tabs" value="${b}"/>

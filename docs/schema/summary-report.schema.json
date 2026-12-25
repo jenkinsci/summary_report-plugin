@@ -9,7 +9,9 @@
       "description": "Location of this schema, for editors. It is not used by the plugin.",
       "type": "string"
     },
-    "section": { "$ref": "#/definitions/section" }
+    "section": {
+      "$ref": "#/definitions/section"
+    }
   },
   "required": ["section"],
   "additionalProperties": false,
@@ -22,21 +24,28 @@
       "description": "The one section of the report.",
       "type": "object",
       "properties": {
-        "name": { "$ref": "#/definitions/attribute", "description": "Title shown above the section." },
-        "fontcolor": { "$ref": "#/definitions/attribute", "description": "Color of the title." },
+        "name": {
+          "$ref": "#/definitions/attribute",
+          "description": "Title shown above the section."
+        },
+        "fontcolor": {
+          "$ref": "#/definitions/attribute",
+          "description": "Color of the title."
+        },
         "order": {
           "$ref": "#/definitions/attribute",
           "description": "Where the section is shown, lower first. A whole number from -2147483648 to 2147483647; sections without one, or with any other value, count as 0."
         },
         "content": {
-          "description": "Fields, tables, tabs and accordions, in the order they are shown.",
+          "description": "Fields, tables, tabs, accordions and cards, in the order they are shown.",
           "type": "array",
           "items": {
             "oneOf": [
               { "$ref": "#/definitions/field" },
               { "$ref": "#/definitions/table" },
               { "$ref": "#/definitions/tabs" },
-              { "$ref": "#/definitions/accordion" }
+              { "$ref": "#/definitions/accordion" },
+              { "$ref": "#/definitions/card" }
             ]
           }
         }
@@ -53,17 +62,46 @@
         ]
       }
     },
+    "cardContent": {
+      "description": "Fields, tables and tabs, in the order they are shown. Accordions and cards cannot be nested.",
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "$ref": "#/definitions/field" },
+          { "$ref": "#/definitions/table" },
+          { "$ref": "#/definitions/tabs" }
+        ]
+      }
+    },
     "field": {
       "description": "A label with a value.",
       "type": "object",
       "properties": {
         "type": { "const": "field" },
-        "name": { "$ref": "#/definitions/attribute", "description": "Label." },
-        "value": { "$ref": "#/definitions/attribute", "description": "Value." },
-        "href": { "$ref": "#/definitions/attribute", "description": "Makes the value a link." },
-        "titlecolor": { "$ref": "#/definitions/attribute", "description": "Color of the whole field." },
-        "detailcolor": { "$ref": "#/definitions/attribute", "description": "Color of the value." },
-        "text": { "$ref": "#/definitions/attribute", "description": "Preformatted text shown below the field." }
+        "name": {
+          "$ref": "#/definitions/attribute",
+          "description": "Label."
+        },
+        "value": {
+          "$ref": "#/definitions/attribute",
+          "description": "Value."
+        },
+        "href": {
+          "$ref": "#/definitions/attribute",
+          "description": "Makes the value a link."
+        },
+        "titlecolor": {
+          "$ref": "#/definitions/attribute",
+          "description": "Color of the whole field."
+        },
+        "detailcolor": {
+          "$ref": "#/definitions/attribute",
+          "description": "Color of the value."
+        },
+        "text": {
+          "$ref": "#/definitions/attribute",
+          "description": "Preformatted text shown below the field."
+        }
       },
       "required": ["type"],
       "additionalProperties": false
@@ -86,7 +124,9 @@
           "items": {
             "description": "A row: a list of cells.",
             "type": "array",
-            "items": { "$ref": "#/definitions/cell" }
+            "items": {
+              "$ref": "#/definitions/cell"
+            }
           }
         }
       },
@@ -97,18 +137,42 @@
       "description": "A cell of a table.",
       "type": "object",
       "properties": {
-        "value": { "$ref": "#/definitions/attribute", "description": "Cell text." },
-        "bgcolor": { "$ref": "#/definitions/attribute", "description": "Background color." },
-        "fontcolor": { "$ref": "#/definitions/attribute", "description": "Text color." },
+        "value": {
+          "$ref": "#/definitions/attribute",
+          "description": "Cell text."
+        },
+        "bgcolor": {
+          "$ref": "#/definitions/attribute",
+          "description": "Background color."
+        },
+        "fontcolor": {
+          "$ref": "#/definitions/attribute",
+          "description": "Text color."
+        },
         "fontattribute": {
           "$ref": "#/definitions/attribute",
           "description": "Font weight: normal, bold, bolder, lighter or 100 to 900."
         },
-        "title": { "$ref": "#/definitions/attribute", "description": "Tooltip." },
-        "href": { "$ref": "#/definitions/attribute", "description": "Makes the cell text a link." },
-        "align": { "$ref": "#/definitions/attribute", "description": "left, center, right or justify." },
-        "width": { "$ref": "#/definitions/attribute", "description": "Cell width, for example 200, 150px or 25%." },
-        "text": { "$ref": "#/definitions/attribute", "description": "Preformatted text shown in the cell." }
+        "title": {
+          "$ref": "#/definitions/attribute",
+          "description": "Tooltip."
+        },
+        "href": {
+          "$ref": "#/definitions/attribute",
+          "description": "Makes the cell text a link."
+        },
+        "align": {
+          "$ref": "#/definitions/attribute",
+          "description": "left, center, right or justify."
+        },
+        "width": {
+          "$ref": "#/definitions/attribute",
+          "description": "Cell width, for example 200, 150px or 25%."
+        },
+        "text": {
+          "$ref": "#/definitions/attribute",
+          "description": "Preformatted text shown in the cell."
+        }
       },
       "additionalProperties": false
     },
@@ -119,7 +183,9 @@
         "type": { "const": "tabs" },
         "tabs": {
           "type": "array",
-          "items": { "$ref": "#/definitions/tab" }
+          "items": {
+            "$ref": "#/definitions/tab"
+          }
         }
       },
       "required": ["type", "tabs"],
@@ -129,8 +195,13 @@
       "description": "A tab. It has no \"type\".",
       "type": "object",
       "properties": {
-        "name": { "$ref": "#/definitions/attribute", "description": "Title of the tab." },
-        "content": { "$ref": "#/definitions/nestedContent" }
+        "name": {
+          "$ref": "#/definitions/attribute",
+          "description": "Title of the tab."
+        },
+        "content": {
+          "$ref": "#/definitions/nestedContent"
+        }
       },
       "additionalProperties": false
     },
@@ -139,14 +210,35 @@
       "type": "object",
       "properties": {
         "type": { "const": "accordion" },
-        "name": { "$ref": "#/definitions/attribute", "description": "Title of the accordion." },
+        "name": {
+          "$ref": "#/definitions/attribute",
+          "description": "Title of the accordion."
+        },
         "open": {
           "$ref": "#/definitions/attribute",
           "description": "Set to yes or true to show the accordion open when the page loads."
         },
-        "content": { "$ref": "#/definitions/nestedContent" }
+        "content": {
+          "$ref": "#/definitions/nestedContent"
+        }
       },
       "required": ["type"],
+      "additionalProperties": false
+    },
+    "card": {
+      "description": "A Bootstrap card containing fields, tables or tabs.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "card" },
+        "title": {
+          "$ref": "#/definitions/attribute",
+          "description": "Title shown at the top of the card."
+        },
+        "content": {
+          "$ref": "#/definitions/cardContent"
+        }
+      },
+      "required": ["type", "title", "content"],
       "additionalProperties": false
     }
   }

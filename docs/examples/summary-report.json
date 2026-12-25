@@ -86,6 +86,49 @@
           { "type": "field", "name": "JDK", "value": "Temurin 21.0.5" },
           { "type": "field", "name": "Maven", "value": "3.9.9" }
         ]
+      },
+      {
+        "type": "card",
+        "title": "Build Information",
+        "content": [
+          { "type": "field", "name": "Version", "value": "1.0.0" },
+          { "type": "field", "name": "Build status", "value": "Successful", "detailcolor": "green" },
+          { "type": "field", "name": "Build agent", "value": "linux-amd64-07" },
+          {
+            "type": "table",
+            "rows": [
+              [
+                { "value": "Metric", "fontattribute": "bold" },
+                { "value": "Value", "fontattribute": "bold" }
+              ],
+              [
+                { "value": "Total tests" },
+                { "value": "607" }
+              ],
+              [
+                { "value": "Code coverage" },
+                { "value": "82%" }
+              ]
+            ]
+          },
+          {
+            "type": "tabs",
+            "tabs": [
+              {
+                "name": "Performance",
+                "content": [
+                  { "type": "field", "name": "Average response time", "value": "182 ms" }
+                ]
+              },
+              {
+                "name": "Tests",
+                "content": [
+                  { "type": "field", "name": "Passed tests", "value": "607", "detailcolor": "green" }
+                ]
+              }
+            ]
+          }
+        ]
       }
     ]
   }

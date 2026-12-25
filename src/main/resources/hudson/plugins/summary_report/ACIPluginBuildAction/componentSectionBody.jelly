@@ -23,7 +23,7 @@ THE SOFTWARE.
 -->
 <?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
-    <!-- The fields, tables, accordions and tabs of one section. Expects: a (Section), indexA, projectname, buildn. -->
+    <!-- The fields, tables, accordions, tabs and cards of one section. Expects: a (Section), indexA, projectname, buildn. -->
     <!-- remembered UI state is keyed by report file; older builds have no file name and use the position -->
     <j:set var="sectionKey" value="${a.fileName != null ? a.fileName : indexA}"/>
     <j:forEach var="b" items="${a.objectList}" indexVar="indexB">
@@ -39,6 +39,9 @@ THE SOFTWARE.
             </j:when>
             <j:when test="${b.status == 'tabs'}">
                 <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentTabs.jelly"/>
+            </j:when>
+            <j:when test="${b.status == 'card'}">
+                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentCard.jelly"/>
             </j:when>
         </j:choose>
     </j:forEach>
