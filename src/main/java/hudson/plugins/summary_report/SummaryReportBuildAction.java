@@ -49,7 +49,7 @@ import org.kohsuke.stapler.export.ExportedBean;
  * Class describing action performed on build page.
  */
 @ExportedBean
-public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildStep.LastBuildAction, RunAction2 {
+public class SummaryReportBuildAction implements Action, Serializable, SimpleBuildStep.LastBuildAction, RunAction2 {
 
     /**
      * Id of the class.
@@ -111,7 +111,7 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
      * @param files
      *            The report files, relative to the artifacts directory
      */
-    public ACIPluginBuildAction(final Run<?, ?> build, final ArrayList<String> files) {
+    public SummaryReportBuildAction(final Run<?, ?> build, final ArrayList<String> files) {
         this.build = build;
         this.publishedFiles = new ArrayList<String>();
         addFiles(files);
@@ -263,7 +263,7 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
 
     /**
      * Pipeline jobs get the project action through Jenkins core's last-successful-build mechanism.
-     * Freestyle jobs get it from {@link ACIPluginPublisher#getProjectAction}, so nothing is
+     * Freestyle jobs get it from {@link SummaryReportPublisher#getProjectAction}, so nothing is
      * returned for them here to avoid showing the summary twice.
      */
     @Override
@@ -272,7 +272,7 @@ public class ACIPluginBuildAction implements Action, Serializable, SimpleBuildSt
         if (job instanceof AbstractProject) {
             return Collections.emptyList();
         }
-        return Collections.singleton(new ACIPluginProjectAction(job));
+        return Collections.singleton(new SummaryReportProjectAction(job));
     }
 
     /**

@@ -25,7 +25,11 @@ package hudson.plugins.summary_report;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.Extension;
+import hudson.init.InitMilestone;
+import hudson.init.Initializer;
 import hudson.model.AbstractProject;
+import hudson.model.Items;
+import hudson.model.Run;
 import hudson.tasks.BuildStepDescriptor;
 import hudson.tasks.Publisher;
 import org.jenkinsci.Symbol;
@@ -36,14 +40,26 @@ import org.jenkinsci.Symbol;
 @Extension
 @Symbol("summaryReport")
 @SuppressFBWarnings(value = "MC_OVERRIDABLE_METHOD_CALL_IN_CONSTRUCTOR", justification = "need to be fixed")
-public class ACIPluginDescriptor extends BuildStepDescriptor<Publisher> {
+public class SummaryReportDescriptor extends BuildStepDescriptor<Publisher> {
 
     /**
      * Get plugin description.
      */
-    public ACIPluginDescriptor() {
-        super(ACIPluginPublisher.class);
+    public SummaryReportDescriptor() {
+        super(SummaryReportPublisher.class);
         load();
+    }
+
+    /**
+     * Lets job configurations and builds saved with the class names used before the rename still load.
+     */
+    @Initializer(before = InitMilestone.PLUGINS_STARTED)
+    public static void addCompatibilityAliases() {
+        final String oldPrefix = "hudson.plugins.summary_report.ACIPlugin";
+        Items.XSTREAM2.addCompatibilityAlias(oldPrefix + "Publisher", SummaryReportPublisher.class);
+        Run.XSTREAM2.addCompatibilityAlias(oldPrefix + "BuildAction", SummaryReportBuildAction.class);
+        Run.XSTREAM2.addCompatibilityAlias(
+                oldPrefix + "BuildAction$FileError", SummaryReportBuildAction.FileError.class);
     }
 
     /**
@@ -60,6 +76,6 @@ public class ACIPluginDescriptor extends BuildStepDescriptor<Publisher> {
      */
     @Override
     public String getDisplayName() {
-        return Messages.ACIPluginDescriptor_DisplayName();
+        return Messages.SummaryReportDescriptor_DisplayName();
     }
 }

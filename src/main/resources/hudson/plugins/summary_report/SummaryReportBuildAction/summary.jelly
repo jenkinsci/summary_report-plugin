@@ -30,5 +30,5 @@ THE SOFTWARE.
     <j:set var="projectname" value="${it.jobFullName}"/>
     <!-- links are relative to the build page -->
     <j:set var="buildn" value="${null}"/>
-    <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentSummaryRows.jelly"/>
+    <st:include class="hudson.plugins.summary_report.SummaryReportBuildAction" page="componentSummaryRows.jelly"/>
 </j:jelly>

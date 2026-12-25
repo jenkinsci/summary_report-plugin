@@ -33,7 +33,7 @@ THE SOFTWARE.
                 <tr>
                     <j:forEach var="p" items="${b.trList.get(0).tdList}">
                         <th scope="col" style="width:${p.safeWidth}; background-color:${p.safeBgColor};" title="${p.title}" align="${p.safeAlign}">
-                            <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentCell.jelly"/>
+                            <st:include class="hudson.plugins.summary_report.SummaryReportBuildAction" page="componentCell.jelly"/>
                         </th>
                     </j:forEach>
                 </tr>
@@ -45,7 +45,7 @@ THE SOFTWARE.
                 <tr>
                     <j:forEach var="p" items="${o.tdList}">
                         <td style="width:${p.safeWidth}; background-color:${p.safeBgColor};" title="${p.title}" align="${p.safeAlign}">
-                            <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentCell.jelly"/>
+                            <st:include class="hudson.plugins.summary_report.SummaryReportBuildAction" page="componentCell.jelly"/>
                         </td>
                     </j:forEach>
                 </tr>

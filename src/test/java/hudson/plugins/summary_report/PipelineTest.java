@@ -86,7 +86,7 @@ class PipelineTest {
     @Test
     void missingArchiveStillFailsByDefault() throws Exception {
         WorkflowRun build = run("noArchive", "node { summaryReport 'missing.xml' }", Result.FAILURE);
-        assertNull(build.getAction(ACIPluginBuildAction.class));
+        assertNull(build.getAction(SummaryReportBuildAction.class));
     }
 
     @Test
@@ -116,7 +116,8 @@ class PipelineTest {
                 Result.FAILURE);
         assertEquals(List.of("Valid"), sectionNames(build));
         assertEquals(
-                1, build.getAction(ACIPluginBuildAction.class).getFileError().size());
+                1,
+                build.getAction(SummaryReportBuildAction.class).getFileError().size());
     }
 
     @Test
@@ -133,7 +134,7 @@ class PipelineTest {
 
     private static List<String> sectionNames(WorkflowRun b) {
         List<String> names = new ArrayList<>();
-        for (Section s : b.getAction(ACIPluginBuildAction.class).getReport().getSection()) {
+        for (Section s : b.getAction(SummaryReportBuildAction.class).getReport().getSection()) {
             names.add(s.getSectionName());
         }
         return names;
@@ -155,7 +156,7 @@ class PipelineTest {
                         + "      summaryReport '*.xml'\n    } }\n"
                         + "  }\n}");
 
-        assertEquals(1, b.getActions(ACIPluginBuildAction.class).size());
+        assertEquals(1, b.getActions(SummaryReportBuildAction.class).size());
         assertEquals(List.of("Build stage", "Test stage"), sectionNames(b));
 
         try (JenkinsRule.WebClient wc = j.createWebClient()) {
@@ -196,7 +197,7 @@ class PipelineTest {
         // the order is saved too, so a section published after a restart still lands in the right place
         assertEquals(
                 -1,
-                b.getAction(ACIPluginBuildAction.class)
+                b.getAction(SummaryReportBuildAction.class)
                         .getReport()
                         .getSection()
                         .get(0)
@@ -222,7 +223,7 @@ class PipelineTest {
                         + "      stage('B') { steps {\n" + report("b.xml", "Branch B") + "summaryReport 'b.xml'\n } }\n"
                         + "      stage('C') { steps {\n" + report("c.xml", "Branch C") + "summaryReport 'c.xml'\n } }\n"
                         + "    } }\n  }\n}");
-        assertEquals(1, b.getActions(ACIPluginBuildAction.class).size());
+        assertEquals(1, b.getActions(SummaryReportBuildAction.class).size());
         List<String> names = sectionNames(b);
         assertEquals(3, names.size(), names.toString());
         assertTrue(names.containsAll(List.of("Branch A", "Branch B", "Branch C")), names.toString());
@@ -298,7 +299,7 @@ class PipelineTest {
     @Test
     void jobsWithoutSummaryHaveNoProjectAction() throws Exception {
         WorkflowRun b = run("plain", "node { echo 'hello' }");
-        assertNull(b.getParent().getAction(ACIPluginProjectAction.class));
+        assertNull(b.getParent().getAction(SummaryReportProjectAction.class));
     }
 
     @Test
@@ -344,8 +345,8 @@ class PipelineTest {
     @Test
     void snippetUsesSymbol() throws Exception {
         SnippetizerTester st = new SnippetizerTester(j);
-        st.assertRoundTrip(new CoreStep(new ACIPluginPublisher("reports/*.xml")), "summaryReport 'reports/*.xml'");
-        ACIPluginPublisher hidden = new ACIPluginPublisher("reports/*.xml");
+        st.assertRoundTrip(new CoreStep(new SummaryReportPublisher("reports/*.xml")), "summaryReport 'reports/*.xml'");
+        SummaryReportPublisher hidden = new SummaryReportPublisher("reports/*.xml");
         hidden.setShownOnProjectPage(false);
         st.assertRoundTrip(new CoreStep(hidden), "summaryReport name: 'reports/*.xml', shownOnProjectPage: false");
         assertNotNull(hidden.getName());

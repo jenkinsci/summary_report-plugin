@@ -27,10 +27,10 @@ THE SOFTWARE.
     <!-- Renders the fields and tables of an accordion or a tab. Expects: objects, buildn. -->
     <j:forEach var="b" items="${objects}">
         <j:if test="${b.status == 'table'}">
-            <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentTable.jelly"/>
+            <st:include class="hudson.plugins.summary_report.SummaryReportBuildAction" page="componentTable.jelly"/>
         </j:if>
         <j:if test="${b.status == 'field'}">
-            <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentField.jelly"/>
+            <st:include class="hudson.plugins.summary_report.SummaryReportBuildAction" page="componentField.jelly"/>
         </j:if>
     </j:forEach>
 </j:jelly>

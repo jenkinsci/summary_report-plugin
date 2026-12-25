@@ -35,7 +35,7 @@ THE SOFTWARE.
         <j:forEach var="l" items="${tabs.tabList}" indexVar="indexL">
             <div class="summary_report_tab_panel" role="tabpanel" data-index="${indexL}">
                 <j:set var="objects" value="${l.objectList}"/>
-                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentObjects.jelly"/>
+                <st:include class="hudson.plugins.summary_report.SummaryReportBuildAction" page="componentObjects.jelly"/>
             </div>
         </j:forEach>
     </div>
