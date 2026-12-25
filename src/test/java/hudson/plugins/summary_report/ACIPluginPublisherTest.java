@@ -682,6 +682,29 @@ class ACIPluginPublisherTest {
         }
     }
 
+    @Test
+    void cardIsRenderedOnBuildAndProjectPages() throws Exception {
+        FreeStyleBuild build = buildWithReport(
+                "card",
+                "<section name=\"CardSection\">"
+                        + "<card title=\"Test Card\">"
+                        + "<field name=\"Card Field\" value=\"Card Content\"/>"
+                        + "</card>"
+                        + "</section>",
+                true);
+
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            wc.getOptions().setJavaScriptEnabled(false);
+            HtmlPage buildPage = wc.getPage(build);
+            assertTrue(buildPage.asNormalizedText().contains("Test Card"));
+            assertTrue(buildPage.asNormalizedText().contains("Card Content"));
+
+            HtmlPage projectPage = wc.getPage(build.getParent());
+            assertTrue(projectPage.asNormalizedText().contains("Test Card"));
+            assertTrue(projectPage.asNormalizedText().contains("Card Content"));
+        }
+    }
+
     /** The same content as {@link #MALICIOUS_REPORT}, with a link to report.json. */
     private static final String MALICIOUS_JSON_REPORT = """
             {

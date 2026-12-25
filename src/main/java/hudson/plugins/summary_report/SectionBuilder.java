@@ -35,12 +35,18 @@ import hudson.plugins.summary_report.report.Td;
 import hudson.plugins.summary_report.report.Tr;
 
 /**
- * Builds a {@link Section} from start and end events, independently of the format the report was written in.
+ * Builds a {@link Section} from start and end events, independently of the
+ * format the report was written in.
  *
- * <p>An object is attached to its parent when it ends. Accordions and cards go to the section;
- * tabs go to their open card or the section; fields and tables go to their open tab, card,
- * accordion, or section. A tab goes to its tabs, a row to the open table, and a cell to the
- * open row. Events that do not fit are tolerated: an end without a matching start is ignored,
+ * <p>
+ * An object is attached to its parent when it ends. Accordions and cards go to
+ * the section;
+ * tabs go to their open card or the section; fields and tables go to their open
+ * tab, card,
+ * accordion, or section. A tab goes to its tabs, a row to the open table, and a
+ * cell to the
+ * open row. Events that do not fit are tolerated: an end without a matching
+ * start is ignored,
  * and a row outside a table or a cell outside a row is dropped.
  */
 final class SectionBuilder {
@@ -130,12 +136,15 @@ final class SectionBuilder {
         accordion.setAccordionName(name);
         accordion.setOpen(open);
     }
-
-    /** End the accordion and attach it to the section. */
+    /** End the accordion and attach it to the section or tab. */
     void endAccordion() {
         if (inAccordion) {
             inAccordion = false;
-            section.addObject(accordion);
+            if (inTab && inTabs) {
+                tab.addObject(accordion);
+            } else {
+                section.addObject(accordion);
+            }
         }
     }
 
@@ -185,13 +194,12 @@ final class SectionBuilder {
         }
 
         inField = false;
-
-        if (inTab && inTabs) {
+        if (inAccordion) {
+            accordion.addObject(field);
+        } else if (inTab && inTabs) {
             tab.addObject(field);
         } else if (inCard) {
             card.addObject(field);
-        } else if (inAccordion) {
-            accordion.addObject(field);
         } else {
             section.addObject(field);
         }
@@ -212,13 +220,12 @@ final class SectionBuilder {
         }
 
         inTable = false;
-
-        if (inTab && inTabs) {
+        if (inAccordion) {
+            accordion.addObject(table);
+        } else if (inTab && inTabs) {
             tab.addObject(table);
         } else if (inCard) {
             card.addObject(table);
-        } else if (inAccordion) {
-            accordion.addObject(table);
         } else {
             section.addObject(table);
         }
@@ -283,7 +290,9 @@ final class SectionBuilder {
         }
     }
 
-    /** Whether a field or a cell is open, which are the only objects that take text. */
+    /**
+     * Whether a field or a cell is open, which are the only objects that take text.
+     */
     boolean expectsText() {
         return inField || inCell;
     }

@@ -10,7 +10,7 @@
 </a>
 
 Show a custom summary of your build on the build page and the project page.
-Your build writes one or more small XML files. The plugin turns them into fields, tables, tabs, accordions and cards.
+Your build writes one or more small XML files. The plugin turns them into fields, tables, tabs and accordions.
 
 ![Summary report on the project page](docs/images/project-page.png)
 
@@ -41,7 +41,7 @@ Your build writes one or more small XML files. The plugin turns them into fields
 
 - Rich summary on the **build page**, and optionally on the **project page** (latest completed build). Each report
   section is shown as a row of the page's summary, next to the artifacts and test results, with its own icon.
-- Building blocks: **fields** (label and value, optional link), **tables** (colors, alignment, tooltips, links, optional sorting), **tabs**, **collapsible accordions** and **Bootstrap cards**.
+- Building blocks: **fields** (label and value, optional link), **tables** (colors, alignment, tooltips, links, optional sorting), **tabs**, **collapsible accordions**, and **Bootstrap 5 cards**.
 - Any number of report files per build, one section per file. Works in Freestyle and Pipeline jobs, including
   several stages publishing to the same summary.
 - Remembers the selected tab and open accordions (per report file) in the browser.
@@ -149,7 +149,8 @@ These settings can worsen the overall build result without interrupting subseque
 
 ## Report format
 
-Each XML file contains exactly **one `<section>`**. A section holds any mix of fields, tables, tabs, accordions and cards, which are displayed in document order.
+Each XML file contains exactly **one `<section>`**. A section holds any mix of fields, tables, tabs, accordions and cards,
+which are displayed in document order.
 
 ```xml
 <section name="Build Summary">
@@ -157,28 +158,11 @@ Each XML file contains exactly **one `<section>`**. A section holds any mix of f
   <table>...</table>
   <tabs>...</tabs>
   <accordion name="...">...</accordion>
+  <card title="Build details">
+    <field name="Build number" value="42"/>
+  </card>
 </section>
 ```
-### Card
-A Bootstrap card with a title and content. A card can contain **fields, tables and tabs**, but cannot contain other cards or accordions.
-
-| Attribute | Description |
-|---|---|
-| `title` | Title shown at the top of the card. |
-
-```xml
-<card title="Build Information">
-  <field name="Version" value="1.0.0"/>
-  <field name="Status" value="Successful"/>
-  <tabs>
-    <tab name="Performance">
-      <field name="Average response time" value="182 ms"/>
-    </tab>
-    <tab name="Tests">
-      <field name="Total tests" value="412"/>
-    </tab>
-  </tabs>
-</card>
 
 ### Section
 
@@ -295,7 +279,22 @@ A collapsible block. It is closed by default and can contain **fields and tables
   <field name="LoginTest" value="timed out after 30 s"/>
 </accordion>
 ```
+### Card
 
+A Bootstrap 5 card container. It can contain **fields, tables, and tabs**.
+
+| Attribute | Description |
+|-----------|-------------|
+| `title` | Title displayed at the top of the card. |
+
+Example:
+
+```xml
+<card title="Build summary">
+  <field name="Build result" value="SUCCESS"/>
+  <field name="Build number" value="42"/>
+</card>
+```
 ### Allowed attribute values
 
 Reports are produced by builds, so the plugin only accepts safe values. A value that does not match is
@@ -325,65 +324,22 @@ and gives the same summary as the XML report with the same content.
   "section": {
     "name": "Build Summary",
     "content": [
-      {
-        "type": "field",
-        "name": "Build status",
-        "value": "All targets succeeded",
-        "detailcolor": "green"
-      },
+      { "type": "field", "name": "Build status", "value": "All targets succeeded", "detailcolor": "green" },
       {
         "type": "table",
         "sorttable": "yes",
         "rows": [
-          [
-            { "value": "Module", "fontattribute": "bold" },
-            { "value": "Tests", "fontattribute": "bold" }
-          ],
-          [
-            { "value": "core" },
-            { "value": 412, "align": "center" }
-          ]
+          [ { "value": "Module", "fontattribute": "bold" }, { "value": "Tests", "fontattribute": "bold" } ],
+          [ { "value": "core" }, { "value": 412, "align": "center" } ]
         ]
       },
-      {
-        "type": "tabs",
-        "tabs": [
-          {
-            "name": "Performance",
-            "content": [
-              { "type": "field", "name": "Average", "value": "182 ms" }
-            ]
-          }
-        ]
-      },
-      {
-        "type": "accordion",
-        "name": "Environment details",
-        "content": [
-          { "type": "field", "name": "JDK", "value": "Temurin 21.0.5" }
-        ]
-      },
-      {
+      { "type": "tabs", "tabs": [ { "name": "Performance", "content": [ { "type": "field", "name": "Average", "value": "182 ms" } ] } ] },
+      { "type": "accordion", "name": "Environment details", "content": [ { "type": "field", "name": "JDK", "value": "Temurin 21.0.5" } ] },
+            {
         "type": "card",
-        "title": "Build Information",
+        "title": "Build details",
         "content": [
-          { "type": "field", "name": "Version", "value": "1.0.0" },
-          { "type": "field", "name": "Status", "value": "Successful" },
-          {
-            "type": "tabs",
-            "tabs": [
-              {
-                "name": "Performance",
-                "content": [
-                  {
-                    "type": "field",
-                    "name": "Average response time",
-                    "value": "182 ms"
-                  }
-                ]
-              }
-            ]
-          }
+          { "type": "field", "name": "Build number", "value": "42" }
         ]
       }
     ]
@@ -416,6 +372,7 @@ JSON reports are checked more strictly than XML reports:
 A report can also be a YAML file. A file whose name ends in `.yml` or `.yaml`, in any case (`.YML` too), is read
 as YAML. The format is the one of [JSON reports](#json-reports), written in YAML: the same keys, the same checks
 and the same limits.
+
 ```yaml
 section:
   name: Build Summary
@@ -441,11 +398,11 @@ section:
       content:
         - { type: field, name: JDK, value: Temurin 21.0.5 }
     - type: card
-      title: Build Information
+      title: Build details
       content:
-        - { type: field, name: Version, value: "1.0.0" }
-        - { type: field, name: Status, value: Successful }
+        - { type: field, name: Build number, value: "42" }
 ```
+
 - A value is kept as it is written. A number or a boolean is not converted: `1.50` stays `1.50` and `yes`
   stays `yes`.
 - An unknown key, a key that is used twice or a value of the wrong type is an **error**, as in JSON. The summary
@@ -539,7 +496,7 @@ Report files come from builds and are treated as untrusted input:
 - Style attributes accept only the [allowed values](#allowed-attribute-values).
 - Files with a `DOCTYPE` declaration are rejected. This protects against XXE and entity expansion attacks.
 - An XML report can be at most **1 MiB**, and its elements can be nested at most **16** levels deep. These are the limits of JSON and YAML reports.
-- The plugin uses no inline JavaScript. Bootstrap styling is provided by the Jenkins `bootstrap5-api` dependency.
+- The plugin uses no inline JavaScript and bundles no third-party JavaScript libraries.
 
 Please report security issues privately as described in the
 [Jenkins security policy](https://www.jenkins.io/security/reporting/), not in public issues.

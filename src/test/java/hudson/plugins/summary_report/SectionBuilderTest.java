@@ -463,9 +463,44 @@ class SectionBuilderTest {
     }
 
     @Test
+    void accordionInsideTabKeepsItsFieldAndTableInsideAccordion() {
+        SectionBuilder builder = new SectionBuilder();
+        builder.startSection("Nested components", null, null, null, null);
+
+        builder.startTabs();
+        builder.startTab("Details");
+        builder.startAccordion("Environment", null);
+
+        field(builder, "Agent", "linux");
+
+        builder.startTable(null, null);
+        builder.startRow();
+        cell(builder, "JDK", null, null, null);
+        cell(builder, "21", null, null, null);
+        builder.endRow();
+        builder.endTable();
+
+        builder.endAccordion();
+        builder.endTab();
+        builder.endTabs();
+        builder.endSection();
+
+        Section section = builder.build();
+        Tabs tabs = assertInstanceOf(Tabs.class, section.getObjectList().get(0));
+        Tab tab = tabs.getTabList().get(0);
+        assertEquals(1, tab.getObjectList().size());
+
+        Accordion accordion =
+                assertInstanceOf(Accordion.class, tab.getObjectList().get(0));
+        assertEquals(2, accordion.getObjectList().size());
+        assertField(accordion.getObjectList().get(0), "Agent", "linux");
+        assertInstanceOf(Table.class, accordion.getObjectList().get(1));
+    }
+
+    @Test
     void cardIsAttachedToTheSectionWithItsTitle() {
         SectionBuilder builder = new SectionBuilder();
-        builder.startSection("Card test", null, null, null);
+        builder.startSection("Card test", null, null, null, null);
 
         builder.startCard("Build Information");
         builder.endCard();
@@ -483,7 +518,7 @@ class SectionBuilderTest {
     @Test
     void fieldInsideCardIsAttachedToTheCard() {
         SectionBuilder builder = new SectionBuilder();
-        builder.startSection("Card test", null, null, null);
+        builder.startSection("Card test", null, null, null, null);
 
         builder.startCard("Build Information");
         field(builder, "Build Status", "Success");
@@ -503,7 +538,7 @@ class SectionBuilderTest {
     @Test
     void tableInsideCardIsAttachedToTheCard() {
         SectionBuilder builder = new SectionBuilder();
-        builder.startSection("Card test", null, null, null);
+        builder.startSection("Card test", null, null, null, null);
 
         builder.startCard("Build Information");
         builder.startTable(null, null);
@@ -530,7 +565,7 @@ class SectionBuilderTest {
     @Test
     void tabsInsideCardAreAttachedToTheCard() {
         SectionBuilder builder = new SectionBuilder();
-        builder.startSection("Card test", null, null, null);
+        builder.startSection("Card test", null, null, null, null);
 
         builder.startCard("Build Information");
         builder.startTabs();
