@@ -144,7 +144,7 @@ class ParserXmlModelTest {
 
         // objects are kept in document order
         List<Object> objects = section.getObjectList();
-        assertEquals(7, objects.size());
+        assertEquals(8, objects.size());
 
         assertField(objects.get(0), "Build status", "All targets succeeded", null, "black", "green", null);
         assertField(objects.get(1), "Test report", "Open the archived report", "artifact/report.xml", null, null, null);

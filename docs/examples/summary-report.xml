@@ -67,4 +67,35 @@ Packaged summary_report.hpi (212 KB)]]>
     <field name="Maven" value="3.9.9"/>
   </accordion>
 
+  <!-- Bootstrap Card example -->
+  <card title="Build Information">
+    <field name="Version" value="1.0.0"/>
+    <field name="Build status" value="Successful" detailcolor="green"/>
+    <field name="Build agent" value="linux-amd64-07"/>
+
+    <table>
+      <tr>
+        <td value="Metric" fontattribute="bold"/>
+        <td value="Value" fontattribute="bold"/>
+      </tr>
+      <tr>
+        <td value="Total tests"/>
+        <td value="607"/>
+      </tr>
+      <tr>
+        <td value="Code coverage"/>
+        <td value="82%"/>
+      </tr>
+    </table>
+
+    <tabs>
+      <tab name="Performance">
+        <field name="Average response time" value="182 ms"/>
+      </tab>
+      <tab name="Tests">
+        <field name="Passed tests" value="607" detailcolor="green"/>
+      </tab>
+    </tabs>
+  </card>
+
 </section>

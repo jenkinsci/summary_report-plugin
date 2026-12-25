@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import hudson.plugins.summary_report.report.Accordion;
+import hudson.plugins.summary_report.report.Card;
 import hudson.plugins.summary_report.report.Field;
 import hudson.plugins.summary_report.report.Section;
 import hudson.plugins.summary_report.report.Tab;
@@ -131,6 +132,28 @@ class ParserYamlTest {
     }
 
     // ---- the model
+    @Test
+    void cardWithFieldIsParsed() throws Exception {
+        Section section = parse("""
+                section:
+                  content:
+                    - type: card
+                      title: Build Information
+                      content:
+                        - type: field
+                          name: Build
+                          value: Successful
+                """);
+
+        assertEquals(1, section.getObjectList().size());
+        Card card = assertInstanceOf(Card.class, section.getObjectList().get(0));
+        assertEquals("Build Information", card.getTitle());
+        assertEquals(1, card.getObjectList().size());
+
+        Field field = field(card.getObjectList().get(0));
+        assertEquals("Build", field.getFieldName());
+        assertEquals("Successful", field.getFieldValue());
+    }
 
     @Test
     void exampleGivesTheSameModelAsTheJsonAndXmlExamples() {
@@ -653,7 +676,7 @@ class ParserYamlTest {
     void keysAreCaseSensitive() throws Exception {
         assertError("unknown key 'Section'. Allowed keys: $schema, section", "{'Section':{}}");
         assertError(
-                "section.content[0].type: unknown type 'Field'. Expected one of: field, table, tabs, accordion",
+                "section.content[0].type: unknown type 'Field'. Expected one of: field, table, tabs, accordion, card",
                 content("{'type':'Field'}"));
     }
 
@@ -750,10 +773,10 @@ class ParserYamlTest {
     @Test
     void missingOrUnknownTypeIsAnError() throws Exception {
         assertError(
-                "section.content[0]: missing 'type'. Expected one of: field, table, tabs, accordion",
+                "section.content[0]: missing 'type'. Expected one of: field, table, tabs, accordion, card",
                 content("{'name':'n','value':'v'}"));
         assertError(
-                "section.content[2].type: unknown type 'chart'. Expected one of: field, table, tabs, accordion",
+                "section.content[2].type: unknown type 'chart'. Expected one of: field, table, tabs, accordion, card",
                 content("{'type':'field'},{'type':'field'},{'type':'chart'}"));
         assertError("section.content[0].type: expected a string, found a number", content("{'type':1}"));
         assertError(

@@ -50,7 +50,7 @@ import java.util.logging.Logger;
  *
  * <p>A report is an object with a {@code section}, which has the attributes of the XML {@code section}
  * element and an ordered {@code content} list. Each entry of the list has a {@code type} ({@code field},
- * {@code table}, {@code tabs} or {@code accordion}) and the attributes of the XML element of that name; the
+ * {@code table}, {@code tabs}, {@code accordion} or {@code card}) and the attributes of the XML element of that name; the
  * text of a field or of a table cell is given as {@code text}. The same {@link SectionBuilder} calls are made
  * as for an XML report, so all formats give the same model.
  *
@@ -86,12 +86,15 @@ abstract class ParserTree {
     private static final List<String> TABS_KEYS = List.of("type", "tabs");
     private static final List<String> TAB_KEYS = List.of("name", "content");
     private static final List<String> ACCORDION_KEYS = List.of("type", "name", "open", "content");
+    private static final List<String> CARD_KEYS = List.of("type", "title", "content");
 
     /** The types of the entries of the section content. */
-    private static final List<String> TYPES = List.of("field", "table", "tabs", "accordion");
-
+    private static final List<String> TYPES = List.of("field", "table", "tabs", "accordion", "card");
     /** The types of the entries of the content of a tab or of an accordion. */
     private static final List<String> NESTED_TYPES = List.of("field", "table");
+
+    /** The types of the entries of the content of a card. */
+    private static final List<String> CARD_NESTED_TYPES = List.of("field", "table", "tabs");
 
     private final String path;
     private final JsonFactory factory;
@@ -346,8 +349,8 @@ abstract class ParserTree {
     /**
      * Walk a {@code content} list.
      *
-     * @param container {@code "a tab"} or {@code "an accordion"} if the list is inside one, which only takes
-     *     fields and tables, or {@code null} for the content of the section
+     * @param container {@code "a tab"} or {@code "an accordion"} for content that takes fields and tables,
+     *     {@code "a card"} for content that takes fields, tables and tabs, or {@code null} for section content
      */
     private static void walkContent(
             final String path, final Node content, final String container, final SectionBuilder builder)
@@ -365,16 +368,27 @@ abstract class ParserTree {
             final String path, final Node entry, final String container, final SectionBuilder builder)
             throws ReportFormatException {
         require(path, Kind.OBJECT, entry);
-        final List<String> allowed = container == null ? TYPES : NESTED_TYPES;
+
+        final List<String> allowed;
+        if (container == null) {
+            allowed = TYPES;
+        } else if ("a card".equals(container)) {
+            allowed = CARD_NESTED_TYPES;
+        } else {
+            allowed = NESTED_TYPES;
+        }
+
         final Node type = entry.members.get("type");
         if (type == null) {
             throw new ReportFormatException(
                     path, "missing \"type\". Expected one of: " + String.join(", ", allowed), entry.location);
         }
+
         final String typePath = path + ".type";
         if (type.kind != Kind.STRING) {
             throw wrongType(typePath, "a string", type);
         }
+
         if (!allowed.contains(type.text)) {
             if (TYPES.contains(type.text)) {
                 throw new ReportFormatException(
@@ -388,6 +402,7 @@ abstract class ParserTree {
                     "unknown type \"" + type.text + "\". Expected one of: " + String.join(", ", allowed),
                     type.location);
         }
+
         switch (type.text) {
             case "field":
                 checkKeys(path, entry, FIELD_KEYS);
@@ -406,6 +421,12 @@ abstract class ParserTree {
             case "tabs":
                 checkKeys(path, entry, TABS_KEYS);
                 walkTabs(path, entry, builder);
+                break;
+            case "card":
+                checkKeys(path, entry, CARD_KEYS);
+                builder.startCard(attribute(path, entry, "title"));
+                walkContent(path + ".content", entry.members.get("content"), "a card", builder);
+                builder.endCard();
                 break;
             default:
                 checkKeys(path, entry, ACCORDION_KEYS);

@@ -235,6 +235,10 @@ public class ParserXml {
                 case "accordion":
                     builder.endAccordion();
                     break;
+
+                case "card":
+                    builder.endCard();
+                    break;
                 case "field":
                     // without an open field the collected text is left for the open cell
                     if (builder.fieldOpen()) {
@@ -283,6 +287,9 @@ public class ParserXml {
                     break;
                 case "accordion":
                     builder.startAccordion(attributes.getValue("name"), attributes.getValue("open"));
+                    break;
+                case "card":
+                    builder.startCard(attributes.getValue("title"));
                     break;
                 case "field":
                     tmpText.setLength(0);

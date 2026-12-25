@@ -22,15 +22,25 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 -->
 <?jelly escape-by-default='true'?>
-<?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
-    <!-- Renders the fields and tables of an accordion or a tab. Expects: objects, buildn. -->
+    <!-- Renders fields, tables, accordions, tabs and cards inside a container. -->
     <j:forEach var="b" items="${objects}">
-        <j:if test="${b.status == 'table'}">
-            <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentTable.jelly"/>
-        </j:if>
-        <j:if test="${b.status == 'field'}">
-            <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentField.jelly"/>
-        </j:if>
+        <j:choose>
+            <j:when test="${b.status == 'table'}">
+                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentTable.jelly"/>
+            </j:when>
+            <j:when test="${b.status == 'field'}">
+                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentField.jelly"/>
+            </j:when>
+            <j:when test="${b.status == 'accordion'}">
+                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentAccordion.jelly"/>
+            </j:when>
+            <j:when test="${b.status == 'tabs'}">
+                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentTabs.jelly"/>
+            </j:when>
+            <j:when test="${b.status == 'card'}">
+                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentCard.jelly"/>
+            </j:when>
+        </j:choose>
     </j:forEach>
 </j:jelly>

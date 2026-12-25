@@ -95,8 +95,8 @@ class JsonSchemaTest {
 
     @Test
     void everyObjectOfTheSchemaRefusesUnknownKeys() {
-        // the root, section, field, table, cell, tabs, tab and accordion
-        assertEquals(8, countClosedObjects("#", schemaNode));
+        // the root, section, field, table, cell, tabs, tab, accordion and card
+        assertEquals(9, countClosedObjects("#", schemaNode));
     }
 
     /** Count the schemas of an object, and check that each one has {@code "additionalProperties": false}. */
@@ -129,7 +129,7 @@ class JsonSchemaTest {
     void yamlExampleIsValid() throws IOException {
         JsonNode example = YAML_MAPPER.readTree(Files.readString(YAML_EXAMPLE, StandardCharsets.UTF_8));
         // the check would be worthless if the example was not read
-        assertEquals(7, example.path("section").path("content").size());
+        assertEquals(8, example.path("section").path("content").size());
 
         List<?> errors = schema.validate(example);
         assertTrue(errors.isEmpty(), errors.toString());
@@ -150,7 +150,7 @@ class JsonSchemaTest {
         String example = readmeExample("yaml");
 
         JsonNode tree = YAML_MAPPER.readTree(example);
-        assertEquals(4, tree.path("section").path("content").size());
+        assertEquals(5, tree.path("section").path("content").size());
         List<?> errors = schema.validate(tree);
         assertTrue(errors.isEmpty(), errors.toString());
         Path file = Files.writeString(tmp.resolve("readme.yaml"), example, StandardCharsets.UTF_8);
@@ -337,7 +337,7 @@ class JsonSchemaTest {
                 invalid("tab is an array", content("{'type':'tabs','tabs':[[]]}")),
                 invalid("tab is a string", content("{'type':'tabs','tabs':['one']}")),
                 invalid("tab is null", content("{'type':'tabs','tabs':[null]}")),
-                invalid("type in a tab", content("{'type':'tabs','tabs':[{},{'type':'tab'}]}")),
+                invalid("type in a tab", content("{'type':'tabs','tabs':[{}, {'type':'tab'}]}")),
                 invalid("unknown key in a tab", content("{'type':'tabs','tabs':[{'title':'t'}]}")),
                 invalid("tab name is null", content("{'type':'tabs','tabs':[{'name':null}]}")),
                 invalid("tab name is an array", content("{'type':'tabs','tabs':[{'name':[]}]}")),
