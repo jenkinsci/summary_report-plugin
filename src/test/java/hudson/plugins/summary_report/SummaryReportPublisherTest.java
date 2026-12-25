@@ -826,6 +826,116 @@ class SummaryReportPublisherTest {
     }
 
     @Test
+    void statusShowsTheCoreStatusIcon() throws Exception {
+        FreeStyleBuild build = buildWithReport(
+                "status",
+                "<section name=\"s\">"
+                        + "<field name=\"Build\" value=\"PASSED\" status=\"success\"/>"
+                        + "<field name=\"Deploy\" value=\"FAILED\" status=\"FAILURE\" detailcolor=\"#123456\"/>"
+                        + "<field name=\"Other\" value=\"done\" status=\"passed\"/>"
+                        + "<field name=\"Docs\" status=\"NOT_BUILT\"/>"
+                        + "<table sorttable=\"yes\"><tr><td value=\"Module\"/><td value=\"Result\"/></tr>"
+                        + "<tr><td value=\"UNSTABLE\" status=\"unstable\"/><td status=\"aborted\"/></tr>"
+                        + "<tr><td value=\"ui\"/><td value=\"412\" status=\"failure\"/></tr></table>"
+                        + "</section>",
+                true);
+
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            HtmlPage page = wc.getPage(build);
+            // the test war keeps the symbols under WEB-INF/classes, so core draws its placeholder icon; the
+            // tooltip is the description of the core status, so it tells which status was chosen
+            List<String> statuses = List.of("Success", "Failed", "Not built", "Unstable", "Aborted", "Failed");
+            assertEquals(statuses, statusTooltips(page));
+            assertEquals(statuses, statusTooltips(wc.getPage(build.getParent())));
+            // screen readers get every status from the label, also next to a value
+            List<String> labels = new ArrayList<>();
+            for (Object icon : page.getByXPath("//span[@role='img'][.//*[contains(@class,'summary_report_status')]]")) {
+                labels.add(((DomElement) icon).getAttribute("aria-label"));
+            }
+            assertEquals(statuses, labels);
+
+            List<DomElement> values = page.getByXPath("//div[@class='summary_report_field']/span[2]");
+            assertEquals(4, values.size());
+            // the status does not change the color of the value
+            assertEquals("color:;", values.get(0).getAttribute("style"));
+            assertEquals("color:#123456;", values.get(1).getAttribute("style"));
+            // a value shows the status in words, so the icon adds no hidden text to it
+            assertEquals("PASSED", values.get(0).asNormalizedText().trim());
+            assertEquals("FAILED", values.get(1).asNormalizedText().trim());
+            // a status alone is read out
+            assertEquals("Not built", values.get(3).asNormalizedText().trim());
+
+            List<DomElement> cells = page.getByXPath("//table[contains(@class,'summary_report_table')]/tbody/tr/td");
+            assertEquals(4, cells.size());
+            assertEquals("UNSTABLE", cells.get(0).asNormalizedText().trim());
+            assertEquals(
+                    "color:; font-weight:;",
+                    ((DomElement) cells.get(0).getFirstByXPath("span[@style]")).getAttribute("style"));
+            assertEquals("Aborted", cells.get(1).asNormalizedText().trim());
+            // the label is not text, so the value alone is copied and sorted
+            assertEquals("412", cells.get(3).asNormalizedText().trim());
+            // the icon comes before the value
+            for (DomElement holder :
+                    List.of(values.get(0), values.get(1), values.get(3), cells.get(0), cells.get(1), cells.get(3))) {
+                assertEquals("img", holder.getFirstElementChild().getAttribute("role"));
+            }
+        }
+    }
+
+    @Test
+    void statusNextToTextAddsNoHiddenText() throws Exception {
+        FreeStyleBuild build = buildWithReport(
+                "statusText",
+                "<section name=\"s\">"
+                        + "<field name=\"Log\" status=\"failure\"><![CDATA[3 tests failed]]></field>"
+                        + "<table><tr><td status=\"failure\"><![CDATA[3 tests failed]]></td></tr></table>"
+                        + "</section>",
+                true);
+
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            HtmlPage page = wc.getPage(build);
+            // the text says what failed, so the status is only in the label and is not copied with it
+            DomElement value = page.getFirstByXPath("//div[@class='summary_report_field']/span[2]");
+            assertEquals("", value.asNormalizedText().trim());
+            DomElement cell = page.getFirstByXPath("//table[contains(@class,'summary_report_table')]//td");
+            assertEquals("3 tests failed", cell.asNormalizedText().trim());
+            assertEquals(
+                    2,
+                    page.getByXPath("//span[@role='img'][@aria-label='Failed']").size());
+        }
+    }
+
+    @Test
+    void statusIconOfACellWithATitleHasNoTooltip() throws Exception {
+        FreeStyleBuild build = buildWithReport(
+                "statusTitle",
+                "<section name=\"s\"><table>"
+                        + "<tr><td value=\"FAILED\" status=\"failure\" title=\"3 tests failed\"/></tr>"
+                        + "</table></section>",
+                true);
+
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            HtmlPage page = wc.getPage(build);
+            // the cell shows its own title, so a second tooltip on the icon would show over it
+            assertEquals(List.of(""), statusTooltips(page));
+            assertEquals(1, page.getByXPath("//td[@title='3 tests failed']").size());
+            // screen readers still get the status
+            assertEquals(
+                    1,
+                    page.getByXPath("//span[@role='img'][@aria-label='Failed']").size());
+        }
+    }
+
+    /** The tooltips of the status icons of the page, in page order. */
+    private static List<String> statusTooltips(HtmlPage page) {
+        List<String> tooltips = new ArrayList<>();
+        for (Object icon : page.getByXPath("//*[contains(@class,'summary_report_status')]")) {
+            tooltips.add(((DomElement) icon).getAttribute("tooltip"));
+        }
+        return tooltips;
+    }
+
+    @Test
     void freestyleReportOptionsRoundTripAndApplyToBuilds() throws Exception {
         FreeStyleProject project = buildWithReport("options", "<section>", true).getParent();
         SummaryReportPublisher publisher = project.getPublishersList().get(SummaryReportPublisher.class);
@@ -1174,12 +1284,13 @@ class SummaryReportPublisherTest {
     }
 
     private static final String API_REPORT = "<section name=\"ApiSection\" fontcolor=\"#111111\">"
-            + "<field name=\"Status\" value=\"passed\" href=\"artifact/log.txt\""
+            + "<field name=\"Status\" value=\"passed\" status=\"failure\" href=\"artifact/log.txt\""
             + " titlecolor=\"#222222\" detailcolor=\"#333333\">details</field>"
             + "<field name=\"Unsafe\" value=\"link\" href=\"javascript:alert(1)\"/>"
             + "<table sorttable=\"yes\"><tr><td value=\"Module\"/><td value=\"Tests\"/></tr>"
-            + "<tr><td value=\"core\" title=\"all passed\" bgcolor=\"#444444\" fontcolor=\"#555555\""
-            + " fontattribute=\"bold\" align=\"center\" width=\"200\"/><td value=\"412\"/></tr></table>"
+            + "<tr><td value=\"core\" title=\"all passed\" status=\"failure\" bgcolor=\"#444444\""
+            + " fontcolor=\"#555555\" fontattribute=\"bold\" align=\"center\" width=\"200\"/>"
+            + "<td value=\"412\"/></tr></table>"
             + "<tabs><tab name=\"Tab1\"><field name=\"InTab\" value=\"t\"/></tab></tabs>"
             + "<accordion name=\"Acc1\" open=\"yes\"><field name=\"InAccordion\" value=\"a\"/></accordion>"
             + "</section>";
@@ -1241,10 +1352,10 @@ class SummaryReportPublisherTest {
                 "InAccordion",
                 accordion.getJSONArray("content").getJSONObject(0).getString("name"));
 
-        // styling is not exported
+        // styling and the status are not exported
         String exported = report.toString();
-        for (String styling :
-                List.of("#", "color", "bold", "center", "width", "sorttable", "status", "open", "javascript")) {
+        for (String styling : List.of(
+                "#", "color", "bold", "center", "width", "sorttable", "status", "failure", "open", "javascript")) {
             assertFalse(exported.contains(styling), styling + " in " + exported);
         }
 

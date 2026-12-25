@@ -40,7 +40,7 @@ Your build writes one or more small XML files. The plugin turns them into fields
 
 - Rich summary on the **build page**, and optionally on the **project page** (latest completed build). Each report
   section is shown as a row of the page's summary, next to the artifacts and test results, with its own icon.
-- Building blocks: **fields** (label and value, optional link), **tables** (colors, alignment, tooltips, links, optional sorting), **tabs** and **collapsible accordions**.
+- Building blocks: **fields** (label and value, optional link and status icon), **tables** (colors, alignment, tooltips, links, status icons, optional sorting), **tabs** and **collapsible accordions**.
 - Any number of report files per build, one section per file. Works in Freestyle and Pipeline jobs, including
   several stages publishing to the same summary.
 - Remembers the selected tab and open accordions (per report file) in the browser.
@@ -180,6 +180,7 @@ the field as preformatted text.
 | `href`        | Makes the value a link. Relative links are resolved against the build, e.g. `artifact/report.html` or `console`. |
 | `titlecolor`  | Color of the whole field.                                                                         |
 | `detailcolor` | Color of the value.                                                                               |
+| `status`      | `success`, `unstable`, `failure`, `aborted` or `notbuilt`. Shows the Jenkins status icon, in the color of the status, before the value. The value keeps its own color. |
 
 ```xml
 <field name="Test report" value="Open the archived report" href="artifact/report.xml"/>
@@ -213,6 +214,7 @@ Rows are `<tr>` elements and cells are `<td>` elements. Every row should have th
 | `fontattribute`  | Font weight: `normal`, `bold`, `bolder`, `lighter` or `100`–`900`.   |
 | `align`          | `left`, `center`, `right` or `justify`.                              |
 | `width`          | Cell width, e.g. `200`, `150px`, `25%`, `10em`.                      |
+| `status`         | `success`, `unstable`, `failure`, `aborted` or `notbuilt`. Shows the Jenkins status icon, in the color of the status, before the value. The value keeps its own color. |
 
 Like a field, a cell can also contain text (for example in a `CDATA` block). It is shown as preformatted text.
 
@@ -287,6 +289,7 @@ Reports are produced by builds, so the plugin only accepts safe values. A value 
 | `width`                                                   | a number, optionally followed by `px`, `%`, `em`, `rem`, `ex`, `ch`, `vw`, `vh` or `pt` |
 | `fontattribute`                                           | `normal`, `bold`, `bolder`, `lighter`, `100` … `900`                           |
 | `align`                                                   | `left`, `center`, `right`, `justify`                                         |
+| `status`                                                  | `success`, `unstable`, `failure`, `aborted`, `notbuilt` or `not_built`, in any case, so a Pipeline can pass `currentBuild.currentResult` as it is |
 | `href`                                                    | `http://`, `https://` and `mailto:` URLs, or relative links                  |
 
 ### Complete example
@@ -450,7 +453,7 @@ The summary is the action whose `_class` is `hudson.plugins.summary_report.Summa
   `header` and `rows`; each row has `cells`, and each cell has `value`, `title`, `href` and `text`. Tabs have
   `tabs`, each with a `name` and `content`. An accordion has a `name` and `content`.
 - `header` is `true` when the first row of a table is a header row, which is also the case for sortable tables.
-- Colors, font weight, alignment, width, sorting and `open` are not included.
+- Colors, font weight, alignment, width, sorting, `open` and `status` are not included.
 - `href` is the link from the report after the same safety check as the build page: an unsafe link is `null`,
   and a relative link is relative to the build.
 - A report file that could not be read is left out. Its error is shown on the build page only.

@@ -63,6 +63,10 @@
         "href": { "$ref": "#/definitions/attribute", "description": "Makes the value a link." },
         "titlecolor": { "$ref": "#/definitions/attribute", "description": "Color of the whole field." },
         "detailcolor": { "$ref": "#/definitions/attribute", "description": "Color of the value." },
+        "status": {
+          "$ref": "#/definitions/attribute",
+          "description": "success, unstable, failure, aborted or notbuilt, in any case (not_built too): shows the Jenkins status icon before the value."
+        },
         "text": { "$ref": "#/definitions/attribute", "description": "Preformatted text shown below the field." }
       },
       "required": ["type"],
@@ -108,6 +112,10 @@
         "href": { "$ref": "#/definitions/attribute", "description": "Makes the cell text a link." },
         "align": { "$ref": "#/definitions/attribute", "description": "left, center, right or justify." },
         "width": { "$ref": "#/definitions/attribute", "description": "Cell width, for example 200, 150px or 25%." },
+        "status": {
+          "$ref": "#/definitions/attribute",
+          "description": "success, unstable, failure, aborted or notbuilt, in any case (not_built too): shows the Jenkins status icon before the value."
+        },
         "text": { "$ref": "#/definitions/attribute", "description": "Preformatted text shown in the cell." }
       },
       "additionalProperties": false

@@ -24,6 +24,7 @@
 package hudson.plugins.summary_report.report;
 
 import edu.umd.cs.findbugs.annotations.CheckForNull;
+import hudson.model.BallColor;
 import java.util.Locale;
 import java.util.regex.Pattern;
 import org.kohsuke.accmod.Restricted;
@@ -90,6 +91,30 @@ public final class Sanitizer {
             return v;
         }
         return null;
+    }
+
+    /**
+     * Look up a Jenkins build status, in any case. {@code not_built} is accepted as well, so the
+     * {@code currentBuild.currentResult} of a Pipeline can be used as it is.
+     *
+     * @param value raw value from the report
+     * @return the core status icon of {@code success}, {@code unstable}, {@code failure}, {@code aborted} or
+     *     {@code notbuilt}, otherwise {@code null}
+     */
+    @CheckForNull
+    public static BallColor status(@CheckForNull String value) {
+        String v = trim(value);
+        if (v == null) {
+            return null;
+        }
+        return switch (v.toLowerCase(Locale.ROOT)) {
+            case "success" -> BallColor.BLUE;
+            case "unstable" -> BallColor.YELLOW;
+            case "failure" -> BallColor.RED;
+            case "aborted" -> BallColor.ABORTED;
+            case "notbuilt", "not_built" -> BallColor.NOTBUILT;
+            default -> null;
+        };
     }
 
     /**

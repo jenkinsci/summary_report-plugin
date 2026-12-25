@@ -2,6 +2,7 @@ package hudson.plugins.summary_report.report;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import hudson.model.BallColor;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -96,5 +97,26 @@ public class FieldTest {
 
         // Test of setter
         assertEquals(expResult, instance.getHref());
+    }
+
+    /**
+     * Test of BuildStatus methods, of class Field.
+     */
+    @Test
+    public void testBuildStatus() {
+        Field instance = new Field();
+
+        assertNull(instance.getBuildStatus());
+        assertNull(instance.getSafeBuildStatus());
+
+        instance.setBuildStatus("unstable");
+
+        assertEquals("unstable", instance.getBuildStatus());
+        assertEquals(BallColor.YELLOW, instance.getSafeBuildStatus());
+        // the kind of object is a separate property
+        assertEquals("field", instance.getStatus());
+
+        instance.setBuildStatus("passed");
+        assertNull(instance.getSafeBuildStatus());
     }
 }

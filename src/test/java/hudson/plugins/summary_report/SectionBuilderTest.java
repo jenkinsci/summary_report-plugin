@@ -63,6 +63,7 @@ class SectionBuilderTest {
         assertEquals(titleColor, field.getTitleColor(), name);
         assertEquals(detailColor, field.getDetailColor(), name);
         assertEquals(cdata, field.getCdata(), name);
+        assertNull(field.getBuildStatus(), name);
     }
 
     /** A field that only has a name and a value. */
@@ -89,6 +90,7 @@ class SectionBuilderTest {
         assertEquals(align, cell.getAlign(), value);
         assertEquals(width, cell.getWidth(), value);
         assertNull(cell.getCdata(), value);
+        assertNull(cell.getBuildStatus(), value);
     }
 
     /**
@@ -113,7 +115,7 @@ class SectionBuilderTest {
     /** A field without text. */
     private static void field(
             SectionBuilder builder, String name, String value, String href, String titleColor, String detailColor) {
-        builder.startField(name, value, href, titleColor, detailColor);
+        builder.startField(name, value, href, titleColor, detailColor, null);
         builder.endField(null);
     }
 
@@ -127,14 +129,14 @@ class SectionBuilderTest {
      * alignment and a width.
      */
     private static void cell(SectionBuilder builder, String value, String fontAttribute, String align, String width) {
-        builder.startCell(value, null, null, fontAttribute, null, null, align, width);
+        builder.startCell(value, null, null, fontAttribute, null, null, align, width, null);
         builder.endCell(null);
     }
 
     /** A colored status cell of the example table. */
     private static void statusCell(
             SectionBuilder builder, String value, String bgColor, String fontColor, String title) {
-        builder.startCell(value, bgColor, fontColor, "bold", title, null, "center", null);
+        builder.startCell(value, bgColor, fontColor, "bold", title, null, "center", null, null);
         builder.endCell(null);
     }
 
@@ -164,7 +166,7 @@ class SectionBuilderTest {
         field(builder, "Build status", "All targets succeeded", null, "black", "green");
         field(builder, "Test report", "Open the archived report", "artifact/report.xml", null, null);
         field(builder, "Release notes", "jenkins.io", "https://www.jenkins.io/", null, null);
-        builder.startField("Notes", "Free text below comes from a CDATA block", null, null, null);
+        builder.startField("Notes", "Free text below comes from a CDATA block", null, null, null, null);
         builder.endField("Compiled 128 classes in 14.2 s\nPackaged summary_report.hpi (212 KB)");
 
         builder.startTable("yes", null);
@@ -314,11 +316,11 @@ class SectionBuilderTest {
     void absentAttributesStayNull() {
         SectionBuilder builder = new SectionBuilder();
         builder.startSection(null, null, null, null, null);
-        builder.startField(null, null, null, null, null);
+        builder.startField(null, null, null, null, null, null);
         builder.endField(null);
         builder.startTable(null, null);
         builder.startRow();
-        builder.startCell(null, null, null, null, null, null, null, null);
+        builder.startCell(null, null, null, null, null, null, null, null, null);
         builder.endCell(null);
         builder.endRow();
         builder.endTable();
@@ -357,6 +359,7 @@ class SectionBuilderTest {
         assertNull(cell.getTitle());
         assertNull(cell.getHref());
         assertNull(cell.getCdata());
+        assertNull(cell.getBuildStatus());
 
         Tabs tabs = assertInstanceOf(Tabs.class, section.getObjectList().get(2));
         assertEquals(1, tabs.getTabList().size());
@@ -367,6 +370,29 @@ class SectionBuilderTest {
                 assertInstanceOf(Accordion.class, section.getObjectList().get(3));
         assertNull(accordion.getAccordionName());
         assertTrue(accordion.getObjectList().isEmpty());
+    }
+
+    @Test
+    void statusIsSetOnFieldAndCell() {
+        SectionBuilder builder = new SectionBuilder();
+        builder.startSection("Status", null, null, null, null);
+        builder.startField("Result", "PASSED", null, null, null, "success");
+        builder.endField(null);
+        builder.startTable(null, null);
+        builder.startRow();
+        builder.startCell("FAILED", null, null, null, null, null, null, null, "failure");
+        builder.endCell(null);
+        builder.endRow();
+        builder.endTable();
+        builder.endSection();
+        Section section = builder.build();
+
+        Field field = assertInstanceOf(Field.class, section.getObjectList().get(0));
+        assertEquals("success", field.getBuildStatus());
+        // the kind of object is not changed by the status
+        assertEquals("field", field.getStatus());
+        Table table = assertInstanceOf(Table.class, section.getObjectList().get(1));
+        assertEquals("failure", cells(table, 0, 1).get(0).getBuildStatus());
     }
 
     @Test
@@ -403,11 +429,11 @@ class SectionBuilderTest {
     void textIsSetOnFieldAndCell() {
         SectionBuilder builder = new SectionBuilder();
         builder.startSection("Text", null, null, null, null);
-        builder.startField("field", null, null, null, null);
+        builder.startField("field", null, null, null, null, null);
         builder.endField("field text");
         builder.startTable(null, null);
         builder.startRow();
-        builder.startCell("cell", null, null, null, null, null, null, null);
+        builder.startCell("cell", null, null, null, null, null, null, null, null);
         builder.endCell("cell text");
         builder.endRow();
         builder.endTable();
@@ -426,7 +452,7 @@ class SectionBuilderTest {
         builder.startSection("Text", null, null, null, null);
         assertFalse(builder.expectsText());
 
-        builder.startField("field", null, null, null, null);
+        builder.startField("field", null, null, null, null, null);
         assertTrue(builder.expectsText());
         builder.endField(null);
         assertFalse(builder.expectsText());
@@ -435,7 +461,7 @@ class SectionBuilderTest {
         assertFalse(builder.expectsText());
         builder.startRow();
         assertFalse(builder.expectsText());
-        builder.startCell("cell", null, null, null, null, null, null, null);
+        builder.startCell("cell", null, null, null, null, null, null, null, null);
         assertTrue(builder.expectsText());
         builder.endCell(null);
         assertFalse(builder.expectsText());

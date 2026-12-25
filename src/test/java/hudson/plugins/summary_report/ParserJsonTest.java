@@ -125,7 +125,8 @@ class ParserJsonTest {
                         field.getHref(),
                         field.getTitleColor(),
                         field.getDetailColor(),
-                        field.getCdata()));
+                        field.getCdata(),
+                        field.getBuildStatus()));
                 out.append('\n');
             } else if (object instanceof Table) {
                 Table table = (Table) object;
@@ -146,7 +147,8 @@ class ParserJsonTest {
                                 cell.getHref(),
                                 cell.getAlign(),
                                 cell.getWidth(),
-                                cell.getCdata()));
+                                cell.getCdata(),
+                                cell.getBuildStatus()));
                         out.append('\n');
                     }
                 }
@@ -245,7 +247,7 @@ class ParserJsonTest {
     @Test
     void fieldAttributesAndTextAreRead() throws Exception {
         Section section = parse(content("{'type':'field','name':'n','value':'v','href':'h','titlecolor':'red',"
-                + "'detailcolor':'blue','text':' two\\nlines '}"));
+                + "'detailcolor':'blue','status':'success','text':' two\\nlines '}"));
 
         Field field = field(section.getObjectList().get(0));
         assertEquals("n", field.getFieldName());
@@ -253,8 +255,29 @@ class ParserJsonTest {
         assertEquals("h", field.getHref());
         assertEquals("red", field.getTitleColor());
         assertEquals("blue", field.getDetailColor());
+        assertEquals("success", field.getBuildStatus());
         // the text is taken as it is written
         assertEquals(" two\nlines ", field.getCdata());
+    }
+
+    @Test
+    void unknownStatusIsReadAndIgnoredWhenShown() throws Exception {
+        Section section = parse(content("{'type':'field','status':'passed'},{'type':'table','rows':[[{'status':1}]]}"));
+
+        Field field = field(section.getObjectList().get(0));
+        assertEquals("passed", field.getBuildStatus());
+        assertNull(field.getSafeBuildStatus());
+        Td cell = assertInstanceOf(Table.class, section.getObjectList().get(1))
+                .getTrList()
+                .get(0)
+                .getTdList()
+                .get(0);
+        assertEquals("1", cell.getBuildStatus());
+        assertNull(cell.getSafeBuildStatus());
+
+        assertError(
+                "section.content[0].status: expected a string, number or boolean, found null",
+                content("{'type':'field','status':null}"));
     }
 
     @Test
@@ -269,7 +292,7 @@ class ParserJsonTest {
     void cellAttributesAndTextAreRead() throws Exception {
         Section section = parse(content("{'type':'table','sorttable':'yes','rows':[[{'value':'v','bgcolor':'b',"
                 + "'fontcolor':'f','fontattribute':'bold','title':'t','href':'h','align':'right','width':'50',"
-                + "'text':'cell text'},{'value':'second'}],[]]}"));
+                + "'status':'failure','text':'cell text'},{'value':'second'}],[]]}"));
 
         Table table = assertInstanceOf(Table.class, section.getObjectList().get(0));
         assertEquals("yes", table.getSorttable());
@@ -286,6 +309,7 @@ class ParserJsonTest {
         assertEquals("h", cell.getHref());
         assertEquals("right", cell.getAlign());
         assertEquals("50", cell.getWidth());
+        assertEquals("failure", cell.getBuildStatus());
         assertEquals("cell text", cell.getCdata());
         assertEquals("second", cells.get(1).getTdValue());
     }
@@ -343,6 +367,7 @@ class ParserJsonTest {
         assertNull(field.getTitleColor());
         assertNull(field.getDetailColor());
         assertNull(field.getCdata());
+        assertNull(field.getBuildStatus());
 
         Table table = assertInstanceOf(Table.class, section.getObjectList().get(1));
         assertNull(table.getSorttable());
@@ -356,6 +381,7 @@ class ParserJsonTest {
         assertNull(cell.getAlign());
         assertNull(cell.getWidth());
         assertNull(cell.getCdata());
+        assertNull(cell.getBuildStatus());
 
         Tabs tabs = assertInstanceOf(Tabs.class, section.getObjectList().get(2));
         assertEquals(1, tabs.getTabList().size());
@@ -439,14 +465,14 @@ class ParserJsonTest {
                 "{'section':{'line':'1'}}");
         assertError(
                 "section.content[0]: unknown key 'colour'. "
-                        + "Allowed keys: type, name, value, href, titlecolor, detailcolor, text",
+                        + "Allowed keys: type, name, value, href, titlecolor, detailcolor, status, text",
                 content("{'type':'field','colour':'red'}"));
         assertError(
                 "section.content[1]: unknown key 'tr'. Allowed keys: type, sorttable, header, rows",
                 content("{'type':'field'},{'type':'table','rows':[],'tr':[]}"));
         assertError(
                 "section.content[0].rows[1][2]: unknown key 'colspan'. "
-                        + "Allowed keys: value, bgcolor, fontcolor, fontattribute, title, href, align, width, text",
+                        + "Allowed keys: value, bgcolor, fontcolor, fontattribute, title, href, align, width, status, text",
                 content("{'type':'table','rows':[[],[{},{},{'colspan':2}]]}"));
         assertError(
                 "section.content[0]: unknown key 'name'. Allowed keys: type, tabs",
@@ -459,7 +485,7 @@ class ParserJsonTest {
                 content("{'type':'accordion','rows':[]}"));
         assertError(
                 "section.content[0].content[0]: unknown key 'rows'. "
-                        + "Allowed keys: type, name, value, href, titlecolor, detailcolor, text",
+                        + "Allowed keys: type, name, value, href, titlecolor, detailcolor, status, text",
                 content("{'type':'accordion','content':[{'type':'field','rows':[]}]}"));
     }
 
@@ -575,8 +601,9 @@ class ParserJsonTest {
     void errorCarriesThePositionInTheFile() throws Exception {
         String json = "{\n  'section': {\n    'content': [\n      { 'type': 'field', 'colour': 'red' }\n    ]\n  }\n}";
         assertEquals(
-                q("section.content[0]: unknown key 'colour'. "
-                        + "Allowed keys: type, name, value, href, titlecolor, detailcolor, text (line 4, column 26)"),
+                q(
+                        "section.content[0]: unknown key 'colour'. "
+                                + "Allowed keys: type, name, value, href, titlecolor, detailcolor, status, text (line 4, column 26)"),
                 errorOf(json));
     }
 

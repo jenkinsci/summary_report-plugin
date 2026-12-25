@@ -404,6 +404,27 @@ class ParserXmlTest {
     }
 
     @Test
+    void statusIsReadOnFieldsAndCells() throws Exception {
+        ParserXml parser = parserFor("<section name=\"s\"><field name=\"Result\" value=\"PASSED\" status=\"success\"/>"
+                + "<field name=\"Other\" value=\"?\" status=\"passed\"/>"
+                + "<table><tr><td value=\"FAILED\" status=\"FAILURE\"/></tr></table></section>");
+        String error = parser.parse();
+        assertTrue(error.isEmpty(), error);
+        List<Object> objects = parser.result().getObjectList();
+        Field field = (Field) objects.get(0);
+        assertEquals("success", field.getBuildStatus());
+        assertEquals("field", field.getStatus());
+        // an unknown status is not an error: it is ignored when the field is shown
+        Field unknown = (Field) objects.get(1);
+        assertEquals("passed", unknown.getBuildStatus());
+        assertNull(unknown.getSafeBuildStatus());
+        Td cell = ((Table) objects.get(2)).getTrList().get(0).getTdList().get(0);
+        // as currentBuild.currentResult writes it
+        assertEquals("FAILURE", cell.getBuildStatus());
+        assertEquals("red", cell.getSafeBuildStatus().getIconName());
+    }
+
+    @Test
     void whitespaceBetweenTagsCreatesNoContent() throws Exception {
         ParserXml parser = parserFor("<section name=\"s\">\n"
                 + "  <field name=\"f\" value=\"v\">\n  </field>\n"
