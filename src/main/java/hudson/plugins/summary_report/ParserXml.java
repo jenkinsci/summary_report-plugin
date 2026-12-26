@@ -298,7 +298,8 @@ public class ParserXml {
                             attributes.getValue("value"),
                             attributes.getValue("href"),
                             attributes.getValue("titlecolor"),
-                            attributes.getValue("detailcolor"));
+                            attributes.getValue("detailcolor"),
+                            attributes.getValue("status"));
                     break;
                 case "table":
                     builder.startTable(attributes.getValue("sorttable"), attributes.getValue("header"));
@@ -316,7 +317,8 @@ public class ParserXml {
                             attributes.getValue("title"),
                             attributes.getValue("href"),
                             attributes.getValue("align"),
-                            attributes.getValue("width"));
+                            attributes.getValue("width"),
+                            attributes.getValue("status"));
                     break;
                 default:
                     break;

@@ -93,3 +93,8 @@
 .summary_report_build .summary_report_field {
   margin-top: 0.5em;
 }
+
+/* Core status symbol in front of the value of a field or the text of a cell */
+.summary_report_status {
+  margin-right: 0.3em;
+}

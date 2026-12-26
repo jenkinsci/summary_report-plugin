@@ -23,24 +23,19 @@ THE SOFTWARE.
 -->
 <?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
-    <!-- Renders fields, tables, accordions, tabs and cards inside a container. -->
-    <j:forEach var="b" items="${objects}">
-        <j:choose>
-            <j:when test="${b.status == 'table'}">
-                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentTable.jelly"/>
-            </j:when>
-            <j:when test="${b.status == 'field'}">
-                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentField.jelly"/>
-            </j:when>
-            <j:when test="${b.status == 'accordion'}">
-                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentAccordion.jelly"/>
-            </j:when>
-            <j:when test="${b.status == 'tabs'}">
-                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentTabs.jelly"/>
-            </j:when>
-            <j:when test="${b.status == 'card'}">
-                <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction" page="componentCard.jelly"/>
-            </j:when>
-        </j:choose>
-    </j:forEach>
+    <!-- Expects: b (Tabs), projectname, sectionKey, indexB, buildn. Behaviour lives in summary_report.js (no inline script, CSP compliant). -->
+    <j:set var="tabs" value="${b}"/>
+    <div class="summary_report_tabs" data-summary-report-key="tabs:${projectname}:${sectionKey}:${indexB}">
+        <div class="summary_report_tab_bar" role="tablist">
+            <j:forEach var="k" items="${tabs.tabList}" indexVar="indexK">
+                <button type="button" class="summary_report_tab" role="tab" data-index="${indexK}">${k.tabName}</button>
+            </j:forEach>
+        </div>
+        <j:forEach var="l" items="${tabs.tabList}" indexVar="indexL">
+            <div class="summary_report_tab_panel" role="tabpanel" data-index="${indexL}">
+                <j:set var="objects" value="${l.objectList}"/>
+                <st:include class="hudson.plugins.summary_report.SummaryReportBuildAction" page="componentObjects.jelly"/>
+            </div>
+        </j:forEach>
+    </div>
 </j:jelly>

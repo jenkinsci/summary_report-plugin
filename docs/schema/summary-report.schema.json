@@ -1,3 +1,4 @@
+
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://raw.githubusercontent.com/jenkinsci/summary_report-plugin/master/docs/schema/summary-report.schema.json",
@@ -98,6 +99,10 @@
           "$ref": "#/definitions/attribute",
           "description": "Color of the value."
         },
+        "status": {
+          "$ref": "#/definitions/attribute",
+          "description": "success, unstable, failure, aborted or notbuilt, in any case (not_built too): shows the Jenkins status icon before the value."
+        },
         "text": {
           "$ref": "#/definitions/attribute",
           "description": "Preformatted text shown below the field."
@@ -168,6 +173,10 @@
         "width": {
           "$ref": "#/definitions/attribute",
           "description": "Cell width, for example 200, 150px or 25%."
+        },
+        "status": {
+          "$ref": "#/definitions/attribute",
+          "description": "success, unstable, failure, aborted or notbuilt, in any case (not_built too): shows the Jenkins status icon before the value."
         },
         "text": {
           "$ref": "#/definitions/attribute",

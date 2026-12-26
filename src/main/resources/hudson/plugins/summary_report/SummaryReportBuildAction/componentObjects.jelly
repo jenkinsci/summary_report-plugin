@@ -1,0 +1,24 @@
+
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
+    <!-- Renders fields, tables, accordions, tabs and cards inside a container. -->
+    <j:forEach var="b" items="${objects}">
+        <j:choose>
+            <j:when test="${b.status == 'table'}">
+                <st:include class="hudson.plugins.summary_report.SummaryReportBuildAction" page="componentTable.jelly"/>
+            </j:when>
+            <j:when test="${b.status == 'field'}">
+                <st:include class="hudson.plugins.summary_report.SummaryReportBuildAction" page="componentField.jelly"/>
+            </j:when>
+            <j:when test="${b.status == 'accordion'}">
+                <st:include class="hudson.plugins.summary_report.SummaryReportBuildAction" page="componentAccordion.jelly"/>
+            </j:when>
+            <j:when test="${b.status == 'tabs'}">
+                <st:include class="hudson.plugins.summary_report.SummaryReportBuildAction" page="componentTabs.jelly"/>
+            </j:when>
+            <j:when test="${b.status == 'card'}">
+                <st:include class="hudson.plugins.summary_report.SummaryReportBuildAction" page="componentCard.jelly"/>
+            </j:when>
+        </j:choose>
+    </j:forEach>
+</j:jelly>

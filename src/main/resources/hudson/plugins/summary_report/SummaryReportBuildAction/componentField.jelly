@@ -23,12 +23,22 @@ THE SOFTWARE.
 -->
 <?jelly escape-by-default='true'?>
 <?jelly escape-by-default='true'?>
-<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:l="/lib/layout">
     <!-- Expects: b (Field), buildn. All attribute values are sanitized.
          The colon and space are real text (not CSS) so a copied report reads "Branch: develop/cxone". -->
     <div class="summary_report_field" style="color:${b.safeTitleColor};">
         <span class="summary_report_field_name">${b.fieldName}:</span>${' '}
         <span style="color:${b.safeDetailColor};">
+            <j:set var="fieldStatus" value="${b.safeBuildStatus}"/>
+            <j:if test="${fieldStatus != null}">
+                <!-- the label gives screen readers the status without text that would be copied with the value.
+                     alt is hidden text that is copied, so only a status without a value or text has it. -->
+                <span role="img" aria-label="${fieldStatus.description}">
+                    <l:icon src="symbol-status-${fieldStatus.iconName}" class="icon-sm summary_report_status"
+                            tooltip="${fieldStatus.description}"
+                            alt="${empty(b.fieldValue) and empty(b.cdata) ? fieldStatus.description : null}"/>
+                </span>
+            </j:if>
             <j:set var="fieldHref" value="${b.resolveHref(buildn)}"/>
             <j:choose>
                 <j:when test="${fieldHref != null}">

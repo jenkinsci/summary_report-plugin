@@ -2,6 +2,7 @@ package hudson.plugins.summary_report.report;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import hudson.model.BallColor;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -148,5 +149,24 @@ public class TdTest {
 
         // Test of setter
         assertEquals(expResult, instance.getCdata());
+    }
+
+    /**
+     * Test of BuildStatus methods, of class Td.
+     */
+    @Test
+    public void testBuildStatus() {
+        Td instance = new Td();
+
+        assertNull(instance.getBuildStatus());
+        assertNull(instance.getSafeBuildStatus());
+
+        instance.setBuildStatus("aborted");
+
+        assertEquals("aborted", instance.getBuildStatus());
+        assertEquals(BallColor.ABORTED, instance.getSafeBuildStatus());
+
+        instance.setBuildStatus("unknown");
+        assertNull(instance.getSafeBuildStatus());
     }
 }

@@ -23,6 +23,7 @@
  */
 package hudson.plugins.summary_report.report;
 
+import hudson.model.BallColor;
 import org.kohsuke.stapler.export.Exported;
 import org.kohsuke.stapler.export.ExportedBean;
 
@@ -39,6 +40,8 @@ public class Field {
     private String href;
     private String titleColor;
     private String detailColor;
+    /** The {@code status} attribute of the report; {@link #status} is the kind of object. */
+    private String buildStatus;
 
     /**
      * Constructor.
@@ -180,6 +183,23 @@ public class Field {
         return Sanitizer.href(href);
     }
 
+    /**
+     * Get the build status shown by the field.
+     * @return the status attribute of the report
+     */
+    public String getBuildStatus() {
+        return buildStatus;
+    }
+
+    /**
+     * Set the build status shown by the field.
+     * @param buildStatus
+     * 		the status attribute of the report
+     */
+    public void setBuildStatus(final String buildStatus) {
+        this.buildStatus = buildStatus;
+    }
+
     /** @return title color safe for a {@code style} attribute, or {@code null} */
     public String getSafeTitleColor() {
         return Sanitizer.color(titleColor);
@@ -188,6 +208,11 @@ public class Field {
     /** @return detail color safe for a {@code style} attribute, or {@code null} */
     public String getSafeDetailColor() {
         return Sanitizer.color(detailColor);
+    }
+
+    /** @return the core status icon of the build status, or {@code null} if there is none or it is unknown */
+    public BallColor getSafeBuildStatus() {
+        return Sanitizer.status(buildStatus);
     }
 
     /**

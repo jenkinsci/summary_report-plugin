@@ -29,8 +29,8 @@ THE SOFTWARE.
     <!-- Expects: b (Card). Renders the card title and its child objects. -->
     <bs:card title="${b.title}">
         <j:set var="objects" value="${b.objectList}"/>
-        <st:include class="hudson.plugins.summary_report.ACIPluginBuildAction"
-                    page="componentObjects.jelly"/>
+    <st:include class="hudson.plugins.summary_report.SummaryReportBuildAction"
+            page="componentObjects.jelly"/>
     </bs:card>
 
 </j:jelly>
