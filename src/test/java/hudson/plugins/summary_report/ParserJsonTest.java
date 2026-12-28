@@ -247,7 +247,8 @@ class ParserJsonTest {
     @Test
     void fieldAttributesAndTextAreRead() throws Exception {
         Section section = parse(content("{'type':'field','name':'n','value':'v','href':'h','titlecolor':'red',"
-                + "'detailcolor':'blue','status':'success','text':' two\\nlines '}"));
+                + "'detailcolor':'blue','status':'success','delta':true,'higher-is-better':false,"
+                + "'text':' two\\nlines '}"));
 
         Field field = field(section.getObjectList().get(0));
         assertEquals("n", field.getFieldName());
@@ -256,6 +257,8 @@ class ParserJsonTest {
         assertEquals("red", field.getTitleColor());
         assertEquals("blue", field.getDetailColor());
         assertEquals("success", field.getBuildStatus());
+        assertTrue(field.isDelta());
+        assertFalse(field.isHigherIsBetter());
         // the text is taken as it is written
         assertEquals(" two\nlines ", field.getCdata());
     }
@@ -465,7 +468,8 @@ class ParserJsonTest {
                 "{'section':{'line':'1'}}");
         assertError(
                 "section.content[0]: unknown key 'colour'. "
-                        + "Allowed keys: type, name, value, href, titlecolor, detailcolor, status, text",
+                        + "Allowed keys: type, name, value, href, titlecolor, detailcolor, status, delta, "
+                        + "higher-is-better, text",
                 content("{'type':'field','colour':'red'}"));
         assertError(
                 "section.content[1]: unknown key 'tr'. Allowed keys: type, sorttable, header, rows",
@@ -485,7 +489,8 @@ class ParserJsonTest {
                 content("{'type':'accordion','rows':[]}"));
         assertError(
                 "section.content[0].content[0]: unknown key 'rows'. "
-                        + "Allowed keys: type, name, value, href, titlecolor, detailcolor, status, text",
+                        + "Allowed keys: type, name, value, href, titlecolor, detailcolor, status, delta, "
+                        + "higher-is-better, text",
                 content("{'type':'accordion','content':[{'type':'field','rows':[]}]}"));
     }
 
@@ -601,9 +606,9 @@ class ParserJsonTest {
     void errorCarriesThePositionInTheFile() throws Exception {
         String json = "{\n  'section': {\n    'content': [\n      { 'type': 'field', 'colour': 'red' }\n    ]\n  }\n}";
         assertEquals(
-                q(
-                        "section.content[0]: unknown key 'colour'. "
-                                + "Allowed keys: type, name, value, href, titlecolor, detailcolor, status, text (line 4, column 26)"),
+                q("section.content[0]: unknown key 'colour'. "
+                        + "Allowed keys: type, name, value, href, titlecolor, detailcolor, status, delta, "
+                        + "higher-is-better, text (line 4, column 26)"),
                 errorOf(json));
     }
 

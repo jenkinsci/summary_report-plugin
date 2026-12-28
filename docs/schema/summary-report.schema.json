@@ -67,6 +67,14 @@
           "$ref": "#/definitions/attribute",
           "description": "success, unstable, failure, aborted or notbuilt, in any case (not_built too): shows the Jenkins status icon before the value."
         },
+        "delta": {
+          "$ref": "#/definitions/attribute",
+          "description": "true or yes shows the change against the same field of the previous completed build, when both values are plain decimal numbers or both are percentages."
+        },
+        "higher-is-better": {
+          "$ref": "#/definitions/attribute",
+          "description": "false or no colors a lower value as better in the change shown by delta."
+        },
         "text": { "$ref": "#/definitions/attribute", "description": "Preformatted text shown below the field." }
       },
       "required": ["type"],

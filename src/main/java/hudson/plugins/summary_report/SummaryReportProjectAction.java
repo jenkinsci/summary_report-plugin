@@ -116,21 +116,15 @@ public class SummaryReportProjectAction implements Action {
         return null;
     }
 
-    @CheckForNull
-    private SummaryReportBuildAction getLastBuildAction() {
-        Run<?, ?> build = getLastFinishedBuild();
-        return build == null ? null : build.getAction(SummaryReportBuildAction.class);
-    }
-
     /**
-     * The report files of the last finished build, as shown on its page.
+     * Returns the summary of the last completed build that has one.
      *
-     * @return the contents, or {@code null} if there is no such build
+     * @return the summary, or {@code null} if there is no such build
      */
     @CheckForNull
-    public SummaryReportBuildAction.Contents getContents() {
-        SummaryReportBuildAction resultAction = getLastBuildAction();
-        return resultAction == null ? null : resultAction.getContents();
+    public SummaryReportBuildAction getLastBuildAction() {
+        Run<?, ?> build = getLastFinishedBuild();
+        return build == null ? null : build.getAction(SummaryReportBuildAction.class);
     }
 
     /**
