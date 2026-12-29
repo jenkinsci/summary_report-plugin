@@ -1,4 +1,3 @@
-
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://raw.githubusercontent.com/jenkinsci/summary_report-plugin/master/docs/schema/summary-report.schema.json",
