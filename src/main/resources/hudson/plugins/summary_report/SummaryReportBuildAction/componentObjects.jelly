@@ -21,9 +21,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 -->
+<?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
-    <!-- Renders fields, tables, accordions, tabs and cards inside a container. -->
-    <j:forEach var="b" items="${objects}">
+    <!-- Renders fields, tables, accordions, tabs and cards. Expects: objects, changes, buildn. -->    <j:forEach var="b" items="${objects}">
         <j:choose>
             <j:when test="${b.status == 'table'}">
                 <st:include class="hudson.plugins.summary_report.SummaryReportBuildAction" page="componentTable.jelly"/>
