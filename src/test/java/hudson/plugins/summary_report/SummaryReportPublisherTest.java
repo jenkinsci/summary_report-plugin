@@ -109,6 +109,18 @@ class SummaryReportPublisherTest {
     }
 
     @Test
+    void installedPluginsPageShowsSummaryReportDescription() throws Exception {
+        try (JenkinsRule.WebClient wc = j.createWebClient()) {
+            wc.getOptions().setJavaScriptEnabled(false);
+            HtmlPage page = wc.goTo("manage/pluginManager/installed");
+            DomElement row = page.querySelector("tr[data-plugin-id='summary_report']");
+            assertNotNull(row, "Summary Display should appear in the installed plugins list");
+            String text = row.asNormalizedText();
+            assertTrue(text.contains("Shows a custom summary"), text);
+        }
+    }
+
+    @Test
     void reportIsParsedAndStored() throws Exception {
         FreeStyleBuild build = buildWithReport(
                 "simple",
