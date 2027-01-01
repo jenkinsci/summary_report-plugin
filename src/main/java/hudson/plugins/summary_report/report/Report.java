@@ -52,7 +52,7 @@ public class Report {
      * Return the current list of section.
      *
      * @return section
-     * 		the current section list
+     *      the current section list
      */
     @Exported(name = "sections", inline = true)
     public ArrayList<Section> getSection() {
@@ -63,7 +63,7 @@ public class Report {
      * Assign a section list to the report.
      *
      * @param section
-     * 		the section list to set
+     *      the section list to set
      */
     public void setSection(final ArrayList<Section> section) {
         this.reportSection = section;
@@ -73,7 +73,7 @@ public class Report {
      * Add a new section to the report, after every section with the same or a lower order.
      *
      * @param section
-     * 		The section to add in the list of sections
+     *      The section to add in the list of sections
      */
     public void addSection(final Section section) {
         int index = this.reportSection.size();
@@ -87,12 +87,12 @@ public class Report {
      * The changes of the fields of a section that set {@code delta}, against the matching fields of this report,
      * which is the report of an earlier build. The matching section comes from the same report file and has the
      * same name, so sections of builds from before file names were stored match nothing. In it, a field matches
-     * the field with the same name in the accordion or tab of the same name, at the same position among the fields
-     * there with that name. All fields of the section are paired in one pass, so a section with many fields stays
-     * cheap.
+     * the field with the same name in the accordion, card, or tab of the same name, at the same position among
+     * the fields there with that name. All fields of the section are paired in one pass, so a section with many
+     * fields stays cheap.
      *
      * @param section
-     * 		a section of the later report
+     *      a section of the later report
      * @return the change of each field of the section that has one
      */
     public Map<Field, Field.Change> changesOf(final Section section) {
@@ -126,8 +126,8 @@ public class Report {
      * Whether a field of a section sets {@code delta}.
      *
      * @param section
-     * 		the section
-     * @return {@code true} if a field of the section, also in an accordion or a tab, sets {@code delta}
+     *      the section
+     * @return {@code true} if a field of the section, also in an accordion, card, or tab, sets {@code delta}
      */
     public static boolean hasDelta(final Section section) {
         return hasDelta(section.getObjectList());
@@ -138,6 +138,8 @@ public class Report {
             if (object instanceof Field && ((Field) object).isDelta()) {
                 return true;
             } else if (object instanceof Accordion && hasDelta(((Accordion) object).getObjectList())) {
+                return true;
+            } else if (object instanceof Card && hasDelta(((Card) object).getObjectList())) {
                 return true;
             } else if (object instanceof Tabs) {
                 for (Tab tab : ((Tabs) object).getTabList()) {
@@ -151,8 +153,8 @@ public class Report {
     }
 
     /**
-     * The fields of a section, including those in accordions and tabs, grouped by where they are: the key holds the
-     * names of the accordions and tabs around a field, then its own name. Each group is in document order.
+     * The fields of a section, including those in accordions, cards, and tabs, grouped by where they are: the key
+     * holds the names of the containers around a field, then its own name. Each group is in document order.
      */
     private static Map<List<String>, List<Field>> fieldsOf(final Section section) {
         Map<List<String>, List<Field>> fields = new HashMap<>();
@@ -170,6 +172,9 @@ public class Report {
             } else if (object instanceof Accordion) {
                 Accordion accordion = (Accordion) object;
                 addFields(accordion.getObjectList(), inside(path, accordion.getAccordionName()), fields);
+            } else if (object instanceof Card) {
+                Card card = (Card) object;
+                addFields(card.getObjectList(), inside(path, card.getTitle()), fields);
             } else if (object instanceof Tabs) {
                 for (Tab tab : ((Tabs) object).getTabList()) {
                     addFields(tab.getObjectList(), inside(path, tab.getTabName()), fields);

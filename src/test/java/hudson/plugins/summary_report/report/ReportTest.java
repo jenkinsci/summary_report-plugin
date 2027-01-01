@@ -91,6 +91,7 @@ public class ReportTest {
         tests.addObject(field("Unit tests", "10"));
         tests.addObject(tabs(tab("Linux", field("Duration", "30")), tab("Windows", field("Duration", "45"))));
         tests.addObject(accordion("Details", field("Skipped", "2")));
+        tests.addObject(card("Summary", field("Coverage", "80")));
         tests.addObject(field("Plain", "4"));
         previous.addSection(tests);
 
@@ -99,29 +100,36 @@ public class ReportTest {
         Field linuxDuration = delta(field("Duration", "31"));
         Field windowsDuration = delta(field("Duration", "44"));
         Field skipped = delta(field("Skipped", "3"));
+        Field coverage = delta(field("Coverage", "85"));
         Field added = delta(field("New", "1"));
         Field plain = field("Plain", "5");
         Field outside = delta(field("Duration", "40"));
+
         current.addObject(unitTests);
         current.addObject(tabs(tab("Linux", linuxDuration), tab("Windows", windowsDuration)));
         current.addObject(accordion("Details", skipped));
+        current.addObject(card("Summary", coverage));
+
         for (Field field : List.of(added, plain, outside)) {
             current.addObject(field);
         }
 
         Map<Field, Field.Change> changes = previous.changesOf(current);
         assertEquals("+2", changes.get(unitTests).getText());
-        // a field in a tab or an accordion matches the field in the tab or accordion of the same name
+        // A field in a tab, accordion, or card matches the same named container.
         assertEquals("+1", changes.get(linuxDuration).getText());
         assertEquals("-1", changes.get(windowsDuration).getText());
         assertEquals("+1", changes.get(skipped).getText());
-        // a field that is new, is outside the tabs, or does not set delta, has no change
-        assertEquals(4, changes.size());
+        assertEquals("+5", changes.get(coverage).getText());
+
+        // A new field, a field outside a matching container, or a field without delta has no change.
+        assertEquals(5, changes.size());
         assertTrue(Report.hasDelta(current));
 
         Section missing = section("Missing", null);
         missing.addObject(delta(field("Unit tests", "12")));
         assertTrue(previous.changesOf(missing).isEmpty());
+
         Section withoutDelta = section("Tests", null);
         withoutDelta.addObject(field("Unit tests", "12"));
         assertFalse(Report.hasDelta(withoutDelta));
@@ -136,7 +144,7 @@ public class ReportTest {
                 tab("Windows", field("Duration", "45"), field("Duration", "50"))));
         previous.addSection(tests);
 
-        // the Linux stage did not run in this build
+        // The Linux stage did not run in this build.
         Section current = section("Tests", null);
         Field first = delta(field("Duration", "44"));
         Field second = delta(field("Duration", "52"));
@@ -144,7 +152,7 @@ public class ReportTest {
 
         Map<Field, Field.Change> changes = previous.changesOf(current);
         assertEquals("-1", changes.get(first).getText());
-        // a repeated name matches the field at the same position in the same tab
+        // A repeated name matches the field at the same position in the same tab.
         assertEquals("+2", changes.get(second).getText());
     }
 
@@ -155,6 +163,7 @@ public class ReportTest {
         integration.setFileName("it/summary.xml");
         integration.addObject(field("Passed", "40"));
         previous.addSection(integration);
+
         Section unit = section("Tests", null);
         unit.setFileName("unit/summary.xml");
         unit.addObject(field("Passed", "1000"));
@@ -165,11 +174,12 @@ public class ReportTest {
         Field passed = delta(field("Passed", "1001"));
         current.addObject(passed);
         assertEquals("+1", previous.changesOf(current).get(passed).getText());
-        // a file that is new in this build is not compared with another file
+
+        // A file that is new in this build is not compared with another file.
         current.setFileName("new/summary.xml");
         assertTrue(previous.changesOf(current).isEmpty());
 
-        // builds from older plugin versions stored no file name, so it is not known which file a section came from
+        // Older plugin versions stored no file name, so the matching file is unknown.
         Report older = new Report();
         Section old = section("Tests", null);
         old.addObject(field("Passed", "999"));
@@ -199,6 +209,13 @@ public class ReportTest {
         accordion.setAccordionName(name);
         accordion.addObject(field);
         return accordion;
+    }
+
+    private static Card card(String title, Field field) {
+        Card card = new Card();
+        card.setTitle(title);
+        card.addObject(field);
+        return card;
     }
 
     private static Field delta(Field field) {
