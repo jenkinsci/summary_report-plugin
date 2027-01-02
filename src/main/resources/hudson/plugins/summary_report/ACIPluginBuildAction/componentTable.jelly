@@ -22,11 +22,14 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 -->
 <?jelly escape-by-default='true'?>
-<?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
     <!-- Expects: b (Table), buildn. Sorting uses the 'sortable' support built into Jenkins core. -->
     <j:set var="hasHeader" value="${b.header and b.trList.size() > 0}"/>
-    <table class="${hasHeader and b.sortable ? 'summary_report_table sortable' : 'summary_report_table'}"
+    <j:if test="${b.datatables and hasHeader}">
+        <st:adjunct includes="io.jenkins.plugins.jquery3"/>
+        <st:adjunct includes="io.jenkins.plugins.data-tables"/>
+    </j:if>
+    <table class="${hasHeader and b.sortable and not b.datatables ? 'summary_report_table sortable' : 'summary_report_table'}"
            data-datatables="${b.datatables ? 'true' : null}">
         <j:if test="${hasHeader}">
             <thead>

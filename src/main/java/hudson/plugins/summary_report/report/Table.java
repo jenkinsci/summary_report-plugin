@@ -119,7 +119,7 @@ public class Table {
     /** @return whether the first row should be rendered as column headers */
     @Exported
     public boolean isHeader() {
-        return header || isSortable();
+        return header || isSortable() || isDatatables();
     }
 
     public void setHeader(final String header) {

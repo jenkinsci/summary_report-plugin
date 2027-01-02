@@ -1,7 +1,7 @@
 /*
  * Summary Display plugin behaviour: tabs and remembered accordion state.
  * Loaded as an external file so it works with Jenkins' Content Security Policy.
- * Table sorting is handled by Jenkins core (class "sortable").
+ * Table sorting uses Jenkins core by default, with optional DataTables support.
  */
 (function () {
     "use strict";
@@ -103,17 +103,40 @@
             save(key, state ? "open" : "closed");
         });
     }
-
     function initAll(root) {
         var tabs = root.querySelectorAll(".summary_report_tabs");
         for (var i = 0; i < tabs.length; i++) {
             initTabs(tabs[i]);
         }
+
         var accordions = root.querySelectorAll(".summary_report_accordion");
         for (var j = 0; j < accordions.length; j++) {
             initAccordion(accordions[j]);
         }
+
+        // Initialize DataTables only for tables that opt in.
+        var tables = root.querySelectorAll(
+            'table[data-datatables="true"]'
+        );
+
+        for (var k = 0; k < tables.length; k++) {
+            var table = tables[k];
+
+            if (table.getAttribute("data-summary-report-datatables-ready")) {
+                continue;
+            }
+
+            if (!table.querySelector("thead") || !table.querySelector("tbody")) {
+                continue;
+            }
+
+            if (window.jQuery && jQuery.fn.DataTable) {
+                jQuery(table).DataTable();
+                table.setAttribute("data-summary-report-datatables-ready", "true");
+            }
+        }
     }
+
 
     if (typeof Behaviour !== "undefined" && Behaviour.specify) {
         Behaviour.specify(".summary_report_tabs", "summary_report_tabs", 0, initTabs);
